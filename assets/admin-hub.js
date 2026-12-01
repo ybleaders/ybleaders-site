@@ -60,7 +60,7 @@
         </section>
         <section class="panel c12">
           <div class="ph"><h3>Meetings &amp; notes</h3><p>Agenda, notes, decisions and action items that become tasks</p></div>
-          <div class="hub-meetings">${meetings.slice(0, 6).map((r) => { const acts = r.data.actions || []; return `<button type="button" class="hub-mt" data-notes="${e(r.id)}"><span class="hub-mt-date"><b>${e(new Date((r.data.date || today()) + "T12:00").getDate())}</b><small>${e(new Date((r.data.date || today()) + "T12:00").toLocaleDateString("en-US", { month: "short" }))}</small></span><span><b>${e(r.data.title || "Meeting")}</b><small>${(r.data.attendees || []).length} people · ${acts.length} action item${acts.length === 1 ? "" : "s"}${acts.some((a) => !a.task) && acts.length ? " · not sent yet" : ""}${r.data.recording ? " · 🎬 recording" : ""}</small></span></button>`; }).join("") || '<p class="muted hub-empty">No meeting notes yet. Start a meeting or open “Meeting notes”.</p>'}</div>
+          <div class="hub-meetings">${meetings.slice(0, 6).map((r) => { const acts = r.data.actions || []; return `<div class="hub-mt-wrap"><button type="button" class="hub-mt" data-notes="${e(r.id)}"><span class="hub-mt-date"><b>${e(new Date((r.data.date || today()) + "T12:00").getDate())}</b><small>${e(new Date((r.data.date || today()) + "T12:00").toLocaleDateString("en-US", { month: "short" }))}</small></span><span><b>${e(r.data.title || "Meeting")}</b><small>${(r.data.attendees || []).length} people · ${acts.length} action item${acts.length === 1 ? "" : "s"}${acts.some((a) => !a.task) && acts.length ? " · not sent yet" : ""}${r.data.recording ? " · 🎬 recording" : ""}</small></span></button><button type="button" class="hub-mt-x" data-del-mt="${e(r.id)}" title="Delete meeting" aria-label="Delete meeting">×</button></div>`; }).join("") || '<p class="muted hub-empty">No meeting notes yet. Start a meeting or open “Meeting notes”.</p>'}</div>
         </section>
         <section class="panel c12">
           <div class="ph"><h3>Shortcuts</h3></div>
@@ -109,6 +109,10 @@
     $$("[data-pin]").forEach((b) => (b.onclick = () => { const r = YBL.record(b.dataset.pin); if (!r) return; r.status = r.status === "Pinned" ? "Posted" : "Pinned"; YBL.saveRecord(r); hub(); }));
     $$("[data-unpost]").forEach((b) => (b.onclick = () => { if (b.dataset.armed) { YBL.deleteRecord(b.dataset.unpost); hub(); } else { b.dataset.armed = 1; b.textContent = "Click again"; } }));
     $$("[data-notes]").forEach((b) => (b.onclick = () => notes(YBL.record(b.dataset.notes))));
+    $$("[data-del-mt]").forEach((b) => (b.onclick = () => {
+      if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Delete?"; b.classList.add("arm"); setTimeout(() => { if (document.body.contains(b)) { delete b.dataset.armed; b.textContent = "×"; b.classList.remove("arm"); } }, 3000); return; }
+      YBL.deleteRecord(b.dataset.delMt); toast("Meeting deleted"); hub();
+    }));
     $$("[data-assign]").forEach((b) => (b.onclick = () => W().openTask && W().openTask(null, { assignee: b.dataset.assign })));
     $$("[data-invite]").forEach((b) => (b.onclick = () => C() && C().newEvent({ attendees: [b.dataset.invite], title: `Meet with ${first(b.dataset.invite)}` }, hub)));
 
@@ -178,7 +182,7 @@
       <label class="field"><span>Decisions</span><textarea class="input" data-k="decisions" rows="2" placeholder="What did we decide?">${e(d.decisions)}</textarea></label>
       <div class="field"><span>Action items</span><div id="mt-acts"></div><button type="button" class="btn btn-sm btn-quiet" id="mt-add" style="justify-self:start">+ Action item</button></div>
       <label class="field"><span>Recording link</span><input class="input" data-k="recording" value="${e(d.recording)}" placeholder="Drive / Dropbox link to the recording"></label>
-      <div class="cal-foot-btns"><span class="muted" id="mt-saved">Saved</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-quiet" id="mt-copy">Copy summary</button><button type="button" class="btn btn-red" id="mt-send">Send action items as tasks</button></span></div>
+      <div class="cal-foot-btns"><span style="display:flex;gap:12px;align-items:center"><button type="button" class="btn btn-sm btn-quiet mk-del" id="mt-del">Delete meeting</button><span class="muted" id="mt-saved">Saved</span></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-quiet" id="mt-copy">Copy summary</button><button type="button" class="btn btn-red" id="mt-send">Send action items as tasks</button></span></div>
     </div>`, { wide: true });
     let t = null;
     const save = () => { clearTimeout(t); t = setTimeout(() => { const live = YBL.record(rec.id) || rec; live.data = { ...live.data, ...d }; YBL.saveRecord(live); rec = live; const s = $("#mt-saved", m.el); if (s) s.textContent = "Saved " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }, 500); };
@@ -207,6 +211,15 @@
       d.status = "Done";
       const live = YBL.record(rec.id) || rec; live.status = "Done"; live.data = { ...live.data, ...d }; YBL.saveRecord(live);
       drawActs(); toast(`${todo.length} task${todo.length > 1 ? "s" : ""} sent. Everyone gets an email.`);
+    };
+    $("#mt-del", m.el).onclick = (ev) => {
+      const b = ev.currentTarget;
+      if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Click again to delete"; b.classList.add("arm"); setTimeout(() => { if (document.body.contains(b)) { delete b.dataset.armed; b.textContent = "Delete meeting"; b.classList.remove("arm"); } }, 4000); return; }
+      clearTimeout(t);
+      YBL.deleteRecord(rec.id);
+      m.close();
+      toast("Meeting notes deleted. Tasks already sent stay on people's lists.");
+      if (location.hash.startsWith("#hub")) hub();
     };
     $("#mt-copy", m.el).onclick = async () => {
       const txt = [`${d.title} — ${d.date}`, d.attendees.length ? `Attendees: ${d.attendees.map(first).join(", ")}` : "", d.agenda ? `\nAgenda:\n${d.agenda}` : "", d.notes ? `\nNotes:\n${d.notes}` : "", d.decisions ? `\nDecisions:\n${d.decisions}` : "", d.actions.length ? `\nAction items:\n${d.actions.map((a) => `- ${a.text} (${first(a.who)}${a.due ? ", due " + a.due : ""})`).join("\n")}` : "", d.recording ? `\nRecording: ${d.recording}` : ""].filter(Boolean).join("\n");

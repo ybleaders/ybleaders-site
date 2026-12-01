@@ -1149,3 +1149,9 @@ table.fin-lines tfoot td { font-weight: 800; padding: 10px 8px; border-top: 2px 
 .mt-act { display: grid; grid-template-columns: 1fr 120px 150px auto; gap: 6px; align-items: center; margin-bottom: 6px; }
 .mt-act.sent input, .mt-act.sent select { opacity: .6; }
 @media (max-width: 760px) { .hub-quick, .mt-act { grid-template-columns: 1fr 1fr; } .hub-quick input[name=title], .mt-act input[data-a=text] { grid-column: 1 / -1; } .hub-actions { justify-content: flex-start; } }
+.hub-mt-wrap { position: relative; display: grid; }
+.hub-mt-x { position: absolute; top: 6px; right: 6px; border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 4px 7px; border-radius: 8px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.hub-mt-wrap:hover .hub-mt-x, .hub-mt-x:focus, .hub-mt-x.arm { opacity: 1; }
+.hub-mt-x:hover { background: var(--soft-red); color: var(--red); }
+.hub-mt-x.arm { background: var(--red); color: #fff; font-size: .74rem; font-weight: 800; }
+@media (hover: none) { .hub-mt-x { opacity: 1; } }
