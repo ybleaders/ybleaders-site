@@ -175,13 +175,28 @@ table.doc-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 table.doc-table th, table.doc-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
 table.doc-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 
+.print-frame { width: 100%; border-collapse: collapse; }
+.print-frame > thead > tr > td, .print-frame > tfoot > tr > td, .print-frame > tbody > tr > td { padding: 0; border: 0; }
+.pf-top, .pf-foot { display: none; }
+@page { size: letter; margin: 0; }
 @media print {
+  html, body { background: #fff !important; }
+  body:has(> .print-area) > *:not(.print-area) { display: none !important; }
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }
-  .print-area { position: absolute; inset: 0; }
+  .modal-bg.print-area { position: static !important; inset: auto; width: 100%; padding: 0 !important; display: block !important; background: none; }
   .modal-bg { background: none; position: static; }
-  .modal { box-shadow: none; max-height: none; }
+  .modal { box-shadow: none; max-height: none; width: 100% !important; border-radius: 0; overflow: visible; }
   .modal-head { display: none; }
+  .print-area * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pf-top { display: block; height: .45in; }
+  .pf-foot { display: block; height: .42in; padding-top: .14in; font-size: 8pt; color: #8a8a86; text-align: center; letter-spacing: .02em; }
+  .print-frame > tbody > tr > td { padding: 0 .6in; }
+  .summary-doc { padding: 0 !important; font-size: 10pt; }
+  html, body { height: auto !important; min-height: 0 !important; }
+  .summary-doc h4 { break-after: avoid; page-break-after: avoid; }
+  .summary-doc .qa > div, table.doc-table tr, .summary-doc img { break-inside: avoid; page-break-inside: avoid; }
+  table.doc-table thead { display: table-header-group; }
 }
 
 /* Shared form bits (forms.js): admin console + public forms */

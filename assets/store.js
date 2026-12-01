@@ -741,7 +741,8 @@
       ];
       const signed = A.signedAt ? new Date(A.signedAt).toLocaleString("en-US", { month: "2-digit", day: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
       const agreements = [["Participation Waiver & Release of Liability", "Liability Waiver", A.waiver], ["Code of Conduct", "Acknowledgement", A.conduct], ["Program Age Policy", "Policy", A.agePolicy], ...(A.guardian ? [["Parent/Guardian Signature (participant under 18)", A.guardian.status === "signed" ? "Signed" + (A.guardian.relationship ? " · " + A.guardian.relationship : "") : "PENDING", A.guardian.status === "signed"]] : [["Parent/Guardian Permission", "Permission", A.parentPermission]]), ["Medical Authorization", "Authorization", A.waiver], ["Transportation Permission", A.transportPermission ? "Granted" : "Declined", true], ["Media & Photography Release", A.mediaConsent ? "Granted" : "Declined", true]];
-      return `<div class="summary-doc">
+      const fileName = ["YBL Registration", `${P.first} ${P.last}`.trim(), String(p.name || "").replace(/:/g, "-"), r.memberId || r.id, String(r.createdAt || "").slice(0, 10)].filter(Boolean).join(" - ");
+      return `<div class="summary-doc" data-file="${e(fileName)}">
         <div class="doc-head"><div><h3 style="margin:0">${e(P.first)} ${e(P.last)} (${api.mdy(P.dob)})</h3><div class="muted">Young Born Leaders · ${e(p.name)} · ${e(r.session)}</div><div class="muted" style="font-size:.8rem">Member ID ${e(r.memberId)} · Registered ${api.pretty(r.createdAt)} · ${e(r.regType)}</div></div><img src="assets/logo-ybl-sm.png" alt="YBL logo"></div>
         <h4>Questionnaire</h4>
         <div class="qa">${qa.map(([k, v]) => `<div><b>${e(k)}</b>${e(v) || "—"}</div>`).join("")}<div class="span-all" style="grid-column:1/-1"><b>Family needs</b>${e(r.needs.length ? r.needs.join(", ") : "No needs at this time")}${r.needsOther ? " — " + e(r.needsOther) : ""}</div></div>
@@ -770,13 +771,24 @@
     t.textContent = msg; t.classList.add("show");
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
   };
-  window.openModal = function (title, html, { print = false, wide = false } = {}) {
+  // Printable documents: wrap in a frame whose header/footer rows repeat on every printed page, and name the PDF
+  // from the document's data-file (or the given fileName) so "Save as PDF" suggests an accurate file name.
+  const printFrame = (html, foot) => `<table class="print-frame"><thead><tr><td><div class="pf-top"></div></td></tr></thead><tfoot><tr><td><div class="pf-foot">${foot}</div></td></tr></tfoot><tbody><tr><td>${html}</td></tr></tbody></table>`;
+  const safeName = (s) => String(s || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 120);
+  window.printDoc = function (fileName) {
+    const old = document.title;
+    if (fileName) document.title = safeName(fileName);
+    const restore = () => { document.title = old; window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    setTimeout(() => { window.print(); setTimeout(restore, 1500); }, 30);
+  };
+  window.openModal = function (title, html, { print = false, wide = false, fileName = "" } = {}) {
     const bg = document.createElement("div");
     bg.className = "modal-bg" + (print ? " print-area" : "");
-    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${api.esc(title)}" style="${wide ? "width:min(1000px,100%)" : ""}"><div class="modal-head"><h3>${api.esc(title)}</h3><div style="display:flex;gap:8px">${print ? '<button class="btn btn-sm" data-print>Print / Save PDF</button>' : ""}<button class="icon-btn" data-close aria-label="Close">×</button></div></div><div class="modal-body">${html}</div></div>`;
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${api.esc(title)}" style="${wide ? "width:min(1000px,100%)" : ""}"><div class="modal-head"><h3>${api.esc(title)}</h3><div style="display:flex;gap:8px">${print ? '<button class="btn btn-sm" data-print>Print / Save PDF</button>' : ""}<button class="icon-btn" data-close aria-label="Close">×</button></div></div><div class="modal-body">${print ? printFrame(html, `Young Born Leaders · ybleaders.org · ${api.esc(title)}${/registration/i.test(title) ? " · Confidential" : ""}`) : html}</div></div>`;
     const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); };
     const onKey = (e) => { if (e.key === "Escape") close(); };
-    bg.addEventListener("click", (e) => { if (e.target === bg || e.target.closest("[data-close]")) close(); if (e.target.closest("[data-print]")) window.print(); });
+    bg.addEventListener("click", (e) => { if (e.target === bg || e.target.closest("[data-close]")) close(); if (e.target.closest("[data-print]")) { const f = bg.querySelector("[data-file]"); window.printDoc(fileName || (f && f.dataset.file) || `YBL ${title} ${new Date().toISOString().slice(0, 10)}`); } });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(bg);
     return { el: bg, close };
