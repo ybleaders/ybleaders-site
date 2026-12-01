@@ -286,6 +286,7 @@
         <div class="kpi" style="--k:var(--red)"><small>New this week</small><b>${week}</b></div>
         <div class="kpi" style="--k:var(--ink)"><small>Families served</small><b>${new Set(R.map((r) => r.unitId)).size}</b></div>
       </div>
+      ${window.YBLCalendar ? '<section class="panel t-cal" id="today-cal"></section>' : ""}
       <div class="t-grid">
         ${window.YBLWorkspace ? window.YBLWorkspace.todayCard(card, empty) : ""}
         ${card("wide", "✓", "Registrations to approve", pending.length, pending.slice(0, 6).map((r) => personRow(r, `<button class="btn btn-sm btn-green" data-approve="${r.id}">Approve</button><button class="btn btn-sm btn-quiet" data-wait="${r.id}">Waitlist</button>`)).join("") || empty("No registrations waiting."),
@@ -305,6 +306,7 @@
     $$("[data-sig]").forEach((b) => (b.onclick = () => copySignLink(YBL.registration(b.dataset.sig))));
     $$("[data-paper]").forEach((b) => (b.onclick = () => paperSigned(YBL.registration(b.dataset.paper))));
     if (window.YBLWorkspace) window.YBLWorkspace.wireTasks(view);
+    if (window.YBLCalendar && $("#today-cal")) window.YBLCalendar.todayCard($("#today-cal"));
   }
 
   /* ---------- Reports ---------- */
@@ -985,6 +987,7 @@
     const row = (main, sub, right, em) => `<div class="team-row">${em && window.YBLWorkspace ? window.YBLWorkspace.avatar(em) : ""}<div class="t-main"><b>${main}</b><small>${sub}</small></div><div class="t-actions">${right}</div></div>`;
     const link = location.origin + "/admin.html?join";
     view.innerHTML = `<div class="panels">
+      ${window.YBLCalendar ? '<section class="panel c12 t-cal" id="team-cal"></section>' : ""}
       <section class="panel c12"><div class="ph"><h3>Waiting for approval${pending.length ? ` <span class="t-count">${pending.length}</span>` : ""}</h3></div>
         ${owner ? "" : `<p class="muted" style="font-size:.9rem">Only Mo and the YBL account can approve or deny new staff.</p>`}
         ${pending.map((r) => row(e(r.name || r.email), `${e(r.email)}${r.phone ? ` · ${e(r.phone)}` : ""} · asked ${when(r.created_at)}${r.note ? ` · “${e(r.note)}”` : ""}`,
@@ -1000,6 +1003,7 @@
         <p class="muted" style="font-size:.9rem">Send them this link. They create an account, confirm their email, and their request shows up here for approval.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px"><code class="join-link">${e(link)}</code><button class="btn btn-sm" id="copy-join">Copy link</button></div>
       </section></div>`;
+    if (window.YBLCalendar && $("#team-cal")) window.YBLCalendar.teamCard($("#team-cal"));
     const act = async (b, fn, done) => { b.disabled = true; try { await fn(); toast(done); teamView(); } catch (x) { b.disabled = false; toast(x.message || String(x)); } };
     $$("[data-ok]").forEach((b) => (b.onclick = () => act(b, () => YBL.decideStaff(b.dataset.ok, true), "Approved: they can sign in now ✓")));
     $$("[data-no]").forEach((b) => (b.onclick = () => { if (confirm(`Deny admin access for ${b.dataset.no}?`)) act(b, () => YBL.decideStaff(b.dataset.no, false), "Request denied"); }));
