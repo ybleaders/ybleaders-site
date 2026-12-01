@@ -917,3 +917,12 @@ table.fin-lines tfoot td { font-weight: 800; padding: 10px 8px; border-top: 2px 
 .ws-row-main small { color: var(--muted); font-size: .76rem; }
 .ws-live { font-style: normal; color: var(--green-dark); font-weight: 700; }
 @media (min-width: 1200px) { .ws-cols { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* Program editor: registration questions */
+.pq-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 10px; display: grid; gap: 8px; background: #faf9f6; }
+.pq-top { display: grid; grid-template-columns: auto 1fr 150px auto auto auto; gap: 8px; align-items: center; }
+.pq-top .check { white-space: nowrap; }
+@media (max-width: 720px) { .pq-top { grid-template-columns: auto 1fr; } }
+.pq-answers { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+.pq-answers h4 { margin: 0; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pq-answers div { display: grid; }
+.pq-answers small { color: var(--muted); }

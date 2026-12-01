@@ -814,8 +814,11 @@
         agreements: [...REQ_YOUTH.agreements, ...(minorSelf() ? ["guardianMode", ...(d.guardianMode === "now" ? ["gSigName", "gSignature"] : [])] : [])],
       };
     };
-    const req = (k) => reqMap()[k];
-    const allReq = () => Object.values(reqMap()).flat();
+    // The chosen program's own questions (Admin → Programs → edit → Questions); answers live in d["q.<id>"]
+    const progQs = () => ((((YBL.program(d.programId) || {}).details) || {}).questions || []).filter((q) => q && q.id && q.label);
+    const qReq = () => progQs().filter((q) => q.required).map((q) => "q." + q.id);
+    const req = (k) => (k === "program" ? [...reqMap().program, ...qReq()] : reqMap()[k]);
+    const allReq = () => [...Object.values(reqMap()).flat(), ...qReq()];
     const steps = () => STEPS.map((s) => adult() ? ({
       program: { ...s, sub: "Pick the family service you'd like to join." },
       participant: { ...s, label: "About you", title: "About you & your household", sub: "Tell us about yourself and who lives in your home so we can plan support." },
@@ -904,6 +907,19 @@
     const seg = (key, label, sub = "") => `<div class="consent-row" data-key="${key}"><div><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</div><div class="seg"><label><input type="radio" name="${key}" value="yes" ${d[key] === "yes" ? "checked" : ""}><span class="yes">Yes</span></label><label><input type="radio" name="${key}" value="no" ${d[key] === "no" ? "checked" : ""}><span class="no">No</span></label></div></div>`;
     const check = (key, html) => `<label class="check" data-key="${key}"><input type="checkbox" name="${key}" ${d[key] ? "checked" : ""}><span>${html}</span></label>`;
 
+    function qsHTML() {
+      const qs = progQs();
+      if (!qs.length) return "";
+      const p = YBL.program(d.programId) || {};
+      return `<div class="group-title">A few questions for ${e(p.name || "this program")}</div><div class="grid g2">${qs.map((q) => {
+        const k = "q." + q.id, o = { req: !!q.required, hint: q.help ? e(q.help) : "", span: "span2", err: "Please answer this question" };
+        if (q.type === "yesno") return `<div class="span2">${seg(k, e(q.label) + (q.required ? " <em style=\"color:var(--red);font-style:normal\">*</em>" : ""), q.help ? e(q.help) : "")}</div>`;
+        if (q.type === "choice") return F(k, q.label, { ...o, type: "select", opts: q.options || [] });
+        if (q.type === "long") return F(k, q.label, { ...o, type: "textarea" });
+        return F(k, q.label, o);
+      }).join("")}</div>`;
+    }
+
     function stepHTML(key) {
       if (key === "program") {
         const g = YBL.gradeNum(d["p.grade"]);
@@ -921,6 +937,7 @@
           ${d.regFor ? `<div class="group-title">${adult() ? "Family services" : "Youth programs"}</div>
           <div class="programs">${list.map((p) => programCard(p, { selectable: true, selected: d.programId === p.id, grade: g })).join("")}</div>
           <div class="field invalid hidden" id="prog-err"><div class="err">Please choose a program</div></div>
+          <div id="prog-qs">${qsHTML()}</div>
           ${d.known ? "" : `<div class="group-title">${adult() || selfReg() ? "Have you joined YBL before?" : "Have they joined YBL before?"}</div>
           ${seg("returning", adult() ? "Returning family?" : "Returning participant?", adult() ? "Has your family been part of YBL before?" : selfReg() ? "Were you in a YBL program last season?" : "Was this young leader in a YBL program last season?")}`}` : `<p class="muted" style="margin-top:14px">Choose one to see the programs available.</p>`}`;
       }
@@ -1056,7 +1073,7 @@
         $("#needs-other").classList.toggle("hidden", !d.needs.includes("Other"));
       } else if (t.type === "checkbox") d[t.name] = t.checked;
       else d[t.name] = t.value;
-      if (t.name === "programId") $$(".prog.selectable").forEach((l) => l.classList.toggle("on", l.querySelector("input").checked)), $("#prog-err").classList.add("hidden");
+      if (t.name === "programId") { $$(".prog.selectable").forEach((l) => l.classList.toggle("on", l.querySelector("input").checked)); $("#prog-err").classList.add("hidden"); d.programId = t.value; if ($("#prog-qs")) $("#prog-qs").innerHTML = qsHTML(); }
       if (t.name === "p.dob") $("#age-note").textContent = t.value ? `Age ${YBL.age(t.value)}` : "";
       const holder = t.closest("[data-key]");
       if (holder && holder.classList.contains("invalid") && validField(t.name)) holder.classList.remove("invalid");
@@ -1121,6 +1138,7 @@
         emergency: { name: d["em.name"], phone: d["em.phone"], relationship: d["em.relationship"] },
         health: { allergies: d.allergies || "", insurance: d.insurance || "" },
         transport: d.transport === "yes", optIn: !!d.optIn, heardFrom: d.heardFrom, needs: d.needs, needsOther: d.needsOther || "",
+        answers: progQs().map((q) => ({ id: q.id, q: q.label, a: String(d["q." + q.id] == null ? "" : d["q." + q.id]).trim().replace(/^yes$/, "Yes").replace(/^no$/, "No") })).filter((x) => x.a),
         agreements: { waiver: !!d.agreeWaiver, medical: !!d.agreeMedical, conduct: !!d.agreeConduct, agePolicy: !!d.agreeAge, parentPermission: !!d.agreeAge, transportPermission: d.transportPermission === "yes", mediaConsent: d.mediaConsent === "yes", signedBy: d.sigName, signedAt: YBL.localISO(), signature: d.signature, guardian },
         accountEmail: acct.email,
       }); } catch (x) { submitting = false; if (btn) { btn.disabled = false; btn.textContent = "Submit registration ✓"; } toast(x.message || "Couldn't submit. Please try again."); return; }

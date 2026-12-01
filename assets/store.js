@@ -707,7 +707,9 @@
     },
     toCSV(rows) {
       const esc = (v) => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
-      return [api.CSV_HEADERS, ...rows.map(api.toCSVRow)].map((r) => r.map(esc).join(",")).join("\n");
+      // Last column: answers to the program's own registration questions ("Question: answer; …")
+      const qa = (r) => (r.answers || []).map((x) => `${x.q}: ${x.a}`).join("; ");
+      return [[...api.CSV_HEADERS, "Program questions"], ...rows.map((r) => [...api.toCSVRow(r), qa(r)])].map((r) => r.map(esc).join(",")).join("\n");
     },
     download(name, text, type = "text/csv") {
       const a = document.createElement("a");
@@ -735,7 +737,7 @@
         ["Gender", P.gender], ...(r.type === "adult" ? [["Registrant", "Parent / family member"], ["Household", `${(r.household || {}).size || "—"} people · ${(r.household || {}).children || 0} children`]] : [["Grade", P.grade], ["School", P.school]]),
         ["Food allergies / medical", r.health.allergies || "None"], ["Transportation needed", r.transport ? "Yes" : "No"], ["Opt-in to program info", r.optIn ? "Yes" : "No"],
         ["Parent/Guardian", `${r.guardian.first} ${r.guardian.last}`], ["Parent/Guardian Email", r.guardian.email], ["Parent/Guardian Phone", r.guardian.phone],
-        ["Emergency Contact", `${r.emergency.name}${r.emergency.relationship ? " (" + r.emergency.relationship + ")" : ""}`], ["Emergency Contact Number", r.emergency.phone], ["How did you hear about us?", r.heardFrom],
+        ["Emergency Contact", `${r.emergency.name}${r.emergency.relationship ? " (" + r.emergency.relationship + ")" : ""}`], ["Emergency Contact Number", r.emergency.phone], ["How did you hear about us?", r.heardFrom], ...(r.answers || []).map((x) => [x.q, x.a]),
       ];
       const signed = A.signedAt ? new Date(A.signedAt).toLocaleString("en-US", { month: "2-digit", day: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
       const agreements = [["Participation Waiver & Release of Liability", "Liability Waiver", A.waiver], ["Code of Conduct", "Acknowledgement", A.conduct], ["Program Age Policy", "Policy", A.agePolicy], ...(A.guardian ? [["Parent/Guardian Signature (participant under 18)", A.guardian.status === "signed" ? "Signed" + (A.guardian.relationship ? " · " + A.guardian.relationship : "") : "PENDING", A.guardian.status === "signed"]] : [["Parent/Guardian Permission", "Permission", A.parentPermission]]), ["Medical Authorization", "Authorization", A.waiver], ["Transportation Permission", A.transportPermission ? "Granted" : "Declined", true], ["Media & Photography Release", A.mediaConsent ? "Granted" : "Declined", true]];

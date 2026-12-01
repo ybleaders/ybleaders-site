@@ -583,7 +583,7 @@
           ${fld("guardian.first", "Guardian first")}${fld("guardian.last", "Guardian last")}${fld("guardian.email", "Guardian email", "email")}${fld("guardian.phone", "Guardian phone")}
           ${fld("emergency.name", "Emergency contact")}${fld("emergency.phone", "Emergency phone")}
           ${fld("health.allergies", "Allergies / medical")}${fld("heardFrom", "Heard about us")}
-        </div><div style="display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn btn-quiet btn-sm" id="d-del" style="color:var(--red);border-color:var(--soft-red)">Delete registration</button><button class="btn btn-green" id="d-save">Save changes</button></div></div>`;
+        </div>${(r.answers || []).length ? `<div class="pq-answers"><h4>Program questions</h4>${r.answers.map((x) => `<div><small>${e(x.q)}</small><b>${e(x.a || "—")}</b></div>`).join("")}</div>` : ""}<div style="display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn btn-quiet btn-sm" id="d-del" style="color:var(--red);border-color:var(--soft-red)">Delete registration</button><button class="btn btn-green" id="d-save">Save changes</button></div></div>`;
         $("#d-save", dr).onclick = () => {
           $$("[data-p]", dr).forEach((i) => { const [o, k] = i.dataset.p.split("."); if (k) r[o][k] = i.value; else r[o] = i.value; });
           YBL.commit(); toast("Registration updated"); tab = "summary"; draw();
@@ -694,7 +694,7 @@
 
     function draw() {
       const D = w.details;
-      $(".ed-tabs", m.el).innerHTML = [["basics", "Basics"], ["page", "Page content"], ["photos", `Photos & videos (${D.photos.length})`], ["inside", `Inside look (${D.highlights.length})`]].map(([k, l]) => `<button type="button" data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("");
+      $(".ed-tabs", m.el).innerHTML = [["basics", "Basics"], ["page", "Page content"], ["photos", `Photos & videos (${D.photos.length})`], ["inside", `Inside look (${D.highlights.length})`], ["questions", `Questions (${(D.questions || []).length})`]].map(([k, l]) => `<button type="button" data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("");
       if (tab === "basics") body.innerHTML = `<form class="pad grid g2" id="ed-form">
         ${field("name", "Program name", w.name, { span: "span2" })}
         <label class="field"><span>Category</span><select class="input" name="category">${["Mentorship", "Academic & Career", "Sports", "Leadership", "Family Services", "Arts", "Other"].map((c) => `<option ${c === w.category ? "selected" : ""}>${c}</option>`).join("")}</select></label>
@@ -755,6 +755,35 @@
           YBLMedia.manager($("#hl-media", m.el), h.media, { folder: `programs/${w.id || "new"}/stories` });
         }
       }
+      if (tab === "questions") {
+        // Extra questions families answer when they pick this program (saved in program details, answers saved on the registration)
+        D.questions = D.questions || [];
+        const Q = D.questions;
+        const TYPES = [["text", "Short answer"], ["long", "Paragraph"], ["choice", "Pick one"], ["yesno", "Yes / no"]];
+        const row = (q, i) => `<div class="pq-row" data-i="${i}">
+          <div class="pq-top"><b>${i + 1}.</b><input class="input" data-qk="label" value="${e(q.label)}" placeholder="Question, e.g. T-shirt size">
+            <select class="input" data-qk="type">${TYPES.map(([v, l]) => `<option value="${v}" ${q.type === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+            <label class="check"><input type="checkbox" data-qk="required" ${q.required ? "checked" : ""}><span>Required</span></label>
+            <button type="button" class="btn btn-sm btn-quiet" data-q-up title="Move up">↑</button><button type="button" class="btn btn-sm btn-quiet" data-q-del style="color:var(--red)">Remove</button></div>
+          ${q.type === "choice" ? `<textarea class="input" data-qk="options" rows="2" placeholder="One choice per line, e.g.&#10;Small&#10;Medium&#10;Large">${e((q.options || []).join("\n"))}</textarea>` : ""}
+          <input class="input" data-qk="help" value="${e(q.help || "")}" placeholder="Optional hint shown under the question"></div>`;
+        body.innerHTML = `<div class="pad"><p class="muted" style="margin-top:0">Families answer these on the registration form right after choosing <b>${e(w.name || "this program")}</b>. Answers show on each registration and in the CSV export.</p>
+          <div id="pq-rows">${Q.map(row).join("") || '<p class="muted">No questions yet.</p>'}</div>
+          <button type="button" class="btn btn-sm" id="pq-add" style="margin-top:12px">+ Add a question</button></div>`;
+        $("#pq-add", m.el).onclick = () => { Q.push({ id: "q" + Date.now().toString(36), label: "", type: "text", required: false, options: [], help: "" }); draw(); };
+        $$(".pq-row", m.el).forEach((r) => {
+          const q = Q[+r.dataset.i];
+          $$("[data-qk]", r).forEach((inp) => (inp.oninput = inp.onchange = () => {
+            const k = inp.dataset.qk;
+            if (k === "required") q.required = inp.checked;
+            else if (k === "options") q.options = inp.value.split("\n").map((x) => x.trim()).filter(Boolean);
+            else q[k] = inp.value;
+            if (k === "type" && inp.type !== "text") draw();
+          }));
+          $("[data-q-del]", r).onclick = () => { Q.splice(+r.dataset.i, 1); draw(); };
+          $("[data-q-up]", r).onclick = () => { const i = +r.dataset.i; if (i > 0) { [Q[i - 1], Q[i]] = [Q[i], Q[i - 1]]; draw(); } };
+        });
+      }
       $$("[data-tab]", m.el).forEach((b) => (b.onclick = () => { collect(); tab = b.dataset.tab; draw(); }));
       const fa = $("#faq-add", m.el);
       if (fa) fa.onclick = () => { $("#faq-rows", m.el).insertAdjacentHTML("beforeend", faqRow({ q: "", a: "" })); };
@@ -765,6 +794,8 @@
     $("#p-save", m.el).onclick = () => {
       collect();
       if (!String(w.name || "").trim()) { tab = "basics"; draw(); return toast("Program name is required"); }
+      if (w.details.questions) w.details.questions = w.details.questions.filter((q) => String(q.label || "").trim()).map((q) => ({ ...q, label: q.label.trim(), options: q.type === "choice" ? (q.options || []) : [] }));
+      if ((w.details.questions || []).some((q) => q.type === "choice" && !q.options.length)) { tab = "questions"; draw(); return toast("Add the choices for each \"Pick one\" question."); }
       const ord = (n) => (n == 0 ? "K" : YBL.GRADES[n]);
       w.grades = w.audience === "family" ? "Parents & families" : `${ord(+w.gradeMin)}–${ord(+w.gradeMax)}`;
       if (isNew) w.id = w.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-3);
