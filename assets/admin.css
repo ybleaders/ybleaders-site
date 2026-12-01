@@ -1270,3 +1270,10 @@ html[data-theme="brand"] #side-nav a.on, html[data-theme="brand"] .side-foot a.o
 html[data-theme="dark"] .cal { --line2: #2a2e35; }
 html[data-theme="dark"] .cal-cell.other, html[data-theme="dark"] .cal-cell.wkend { background: var(--paper2); }
 html[data-theme="dark"] .cal-cell:hover { background: var(--paper3); }
+
+/* Me banner: your photo instead of the logo */
+.hello-me { border: 0; background: none; padding: 0; cursor: pointer; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hello .hello-photo { width: 64px !important; height: 64px !important; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,.85); box-shadow: 0 8px 20px rgba(0,0,0,.35); filter: none; transition: transform .15s; }
+.hello-me:hover .hello-photo { transform: scale(1.05); }
+.hello-initials { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); border: 2px dashed rgba(255,255,255,.5); color: #fff; font: 800 1.3rem var(--display); }
+.hello-me small { color: rgba(255,255,255,.75); font-size: .7rem; font-weight: 700; }

@@ -279,7 +279,7 @@
       <section class="hello">
         <div><span class="kicker">${new Date().toLocaleDateString("en-US", { weekday: "long" })}</span><h2>Good ${hr < 12 ? "morning" : hr < 17 ? "afternoon" : "evening"}, ${e((window.YBLMe && window.YBLMe.firstName()) || (YBL.currentAccount() || {}).first || "team")}</h2>
           <p>${total ? `You have <b>${total}</b> item${total === 1 ? "" : "s"} to handle: ${[c.approve && `${c.approve} to approve`, c.sig && `${c.sig} signature${c.sig === 1 ? "" : "s"} pending`, c.msgs && `${c.msgs} new message${c.msgs === 1 ? "" : "s"}`, c.follow && `${c.follow} famil${c.follow === 1 ? "y" : "ies"} to contact`].filter(Boolean).join(" · ")}.` : "You're all caught up. Nice work! 🎉"}</p></div>
-        <img src="assets/logo-ybl.png" alt="">
+        ${(() => { const em = ((YBL.currentAccount() || {}).email || "").toLowerCase(); const t = (YBL.team ? YBL.team() : []).find((x) => x.email.toLowerCase() === em) || {}; const nm = t.name || (YBL.currentAccount() || {}).first || ""; return t.photo ? `<button type="button" class="hello-me" title="Edit my profile" data-me-edit><img class="hello-photo" src="${e(t.photo)}" alt="${e(nm)}"></button>` : `<button type="button" class="hello-me" title="Add a profile photo" data-me-edit><span class="hello-initials">${e(nm.split(/\s+/).map((x) => x[0] || "").join("").slice(0, 2).toUpperCase() || "ME")}</span><small>Add photo</small></button>`; })()}
       </section>
       ${window.YBLMe ? '<section class="me-bar" id="me-bar"></section>' : ""}
       <div class="me-split">
@@ -310,6 +310,7 @@
     $$("[data-sig]").forEach((b) => (b.onclick = () => copySignLink(YBL.registration(b.dataset.sig))));
     $$("[data-paper]").forEach((b) => (b.onclick = () => paperSigned(YBL.registration(b.dataset.paper))));
     if (window.YBLWorkspace) window.YBLWorkspace.wireTasks(view);
+    $$("[data-me-edit]").forEach((b) => (b.onclick = () => window.YBLWorkspace && window.YBLWorkspace.editProfile && window.YBLWorkspace.editProfile(((YBL.currentAccount() || {}).email || "").toLowerCase())));
     if (window.YBLMe && $("#me-bar")) window.YBLMe.mount($("#me-bar"));
     if (window.YBLCalendar && $("#today-cal")) window.YBLCalendar.todayCard($("#today-cal"));
   }

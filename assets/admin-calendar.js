@@ -175,7 +175,7 @@
 
   function badge() {
     const n = pendingInvites().length;
-    $$('[data-badge="calendar"]').forEach((b) => (b.textContent = n || ""));
+    $$('[data-badge="calendar"], [data-badge="hub"]').forEach((b) => (b.textContent = n || "")); // invitations waiting for an answer
   }
 
   let liveOn = false, liveCbs = [];
