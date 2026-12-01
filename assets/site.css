@@ -413,3 +413,15 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .chip input:focus-
 .member.lead-member p + p { margin-top: 10px; }
 .member.lead-member h3 { font-size: 1.8rem; }
 @media (max-width: 720px) { .member.lead-member { grid-template-columns: 1fr; } .member.lead-member .m-photo { min-height: 0; height: auto; aspect-ratio: 4 / 3; } .member.lead-member > div { padding: 20px; } }
+
+/* Member stories: "Read full story" arrow */
+.testimonial .t-more { margin: 4px 0 14px; position: relative; }
+.testimonial .t-more summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; font-size: .88rem; color: var(--red); text-transform: uppercase; letter-spacing: .05em; }
+.testimonial .t-more summary::-webkit-details-marker { display: none; }
+.testimonial .t-more summary i { font-style: normal; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--soft-red); transition: transform .2s; }
+.testimonial .t-more[open] summary i { transform: rotate(180deg); }
+.testimonial .t-more[open] summary span::after { content: " (show less)"; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); }
+.testimonial .t-full { margin-top: 12px; padding-left: 14px; border-left: 3px solid var(--soft-red); }
+.testimonial .t-full p { font-size: 1rem; margin: 0 0 10px; }
+.testimonial:has(.t-more[open]) .t-short { display: none; }
+.testimonial:has(.t-more[open]) .t-full { border-left: 0; padding-left: 0; margin-top: 0; }

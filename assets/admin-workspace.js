@@ -276,7 +276,8 @@
     // (attached photos are copied to public storage by the Publish button; see wireStoryTools)
     const name = anon ? "YBL alum" : firstOnly ? String(d.name || "").split(" ")[0] : d.name;
     const quote = String(d.quote || d.story || "").replace(/\s+/g, " ").trim();
-    return { recId: rec.id, name, role: anon ? (d.relationship || "") : [d.relationship, d.role].filter(Boolean).join(" · "), quote, photo: photoOk ? d.photo_link : "" };
+    const story = String(d.story || "").trim();
+    return { recId: rec.id, name, role: anon ? (d.relationship || "") : [d.relationship, d.role].filter(Boolean).join(" · "), quote, ...(story && story.replace(/\s+/g, " ") !== quote ? { story } : {}), photo: photoOk ? d.photo_link : "" };
   }
   function storyTools(rec) {
     const live = (YBL.site().testimonials || []).some((t) => t.recId === rec.id);

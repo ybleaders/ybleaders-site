@@ -41,6 +41,14 @@
     const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
     return end > 120 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:]$/, "") + "…";
   };
+  // Full text behind a "Read full story" arrow when the card shows a shortened quote (or the member wrote more)
+  const fullStory = (t) => {
+    const full = String(t.story || t.quote || "").replace(/\r/g, "").trim();
+    const flat = full.replace(/\s+/g, " ").replace(/^["“”']+|["“”']+$/g, "");
+    if (!full || flat === cleanQuote(t.quote)) return "";
+    const paras = full.split(/\n\s*\n|\n/).map((x) => x.trim()).filter(Boolean);
+    return `<details class="t-more"><summary><span>Read full story</span><i aria-hidden="true">▾</i></summary><div class="t-full">${paras.map((x) => `<p>${e(x)}</p>`).join("")}</div></details>`;
+  };
   const cleanRole = (r) => String(r || "").split(" · ").map((part) => {
     let x = part.replace(/\s+/g, " ").trim().replace(/^(i am|i'm|im)\s+(currently\s+)?(an?\s+)?/i, "");
     if (x.length > 60) x = x.split(/\s*[.;(]\s*|,\s+(?=(?:and|pursuing|where|while|with)\b)/i)[0];
@@ -51,7 +59,7 @@
   const testimonial = (t) => t ? `<figure class="testimonial ${t.photo ? "" : "no-photo"}">${t.photo
     ? `<img src="${e(t.photo)}" alt="${e(t.name)}" style="object-position:${YBL.focus(t.photo)}">`
     : `<div class="t-mark" aria-hidden="true"><span>${e(initials(t.name))}</span><img src="assets/logo-ybl-sm.png" alt=""></div>`}
-    <blockquote><p>“${e(cleanQuote(t.quote))}”</p><figcaption><b>${e(t.name)}</b>${t.role ? `<span>${e(cleanRole(t.role))}</span>` : ""}</figcaption></blockquote></figure>` : "";
+    <blockquote><p class="t-short">“${e(cleanQuote(t.quote))}”</p>${fullStory(t)}<figcaption><b>${e(t.name)}</b>${t.role ? `<span>${e(cleanRole(t.role))}</span>` : ""}</figcaption></blockquote></figure>` : "";
 
   // Shared form handling: validates required/email fields, saves to the staff inbox, shows a thank-you
   function wireForm(form, type, { required = [], success, extra = () => ({}) }) {
