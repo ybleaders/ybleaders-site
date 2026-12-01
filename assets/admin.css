@@ -1155,3 +1155,25 @@ table.fin-lines tfoot td { font-weight: 800; padding: 10px 8px; border-top: 2px 
 .hub-mt-x:hover { background: var(--soft-red); color: var(--red); }
 .hub-mt-x.arm { background: var(--red); color: #fff; font-size: .74rem; font-weight: 800; }
 @media (hover: none) { .hub-mt-x { opacity: 1; } }
+/* Hub: compact, aligned hero + two-row shortcuts */
+.hub-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 24px; padding: 18px 22px 20px; }
+.hub-hero h2 { font-size: 1.65rem; margin: 2px 0 10px; }
+.hub-now { gap: 6px; }
+.hub-person { padding: 3px 10px 3px 3px; gap: 6px; }
+.hub-person .avatar, .hub-person .ws-av, .hub-person img { width: 24px !important; height: 24px !important; font-size: .62rem !important; }
+.hub-person b { font-size: .8rem; }
+.hub-person small { font-size: .7rem; max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-actions { display: grid; grid-template-columns: repeat(3, minmax(118px, 1fr)); gap: 8px; max-width: none; justify-content: stretch; }
+.hub-actions .btn { width: 100%; justify-content: center; white-space: nowrap; }
+.hub-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.hub-tile { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; min-height: 58px; }
+.hub-tile span { font-size: 1.3rem; flex-shrink: 0; }
+.hub-tile b { display: flex; flex-direction: column; font-size: .84rem; min-width: 0; }
+.hub-tile b small { font-weight: 500; color: var(--muted); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-tile .ws-new-badge { top: -7px; right: -4px; font-size: .64rem; padding: 1px 7px; }
+.t-cal .cal-tools { gap: 6px; }
+@media (max-width: 1250px) { .hub-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .hub-hero { grid-template-columns: 1fr; } .hub-actions { grid-template-columns: repeat(3, 1fr); } .hub-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hub .t-cal .cal-grid { grid-auto-rows: minmax(84px, auto); }
+.hub .t-cal .cal-bar { margin-bottom: 8px; }
+.hub .hub-side { align-self: start; }

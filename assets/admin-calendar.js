@@ -204,9 +204,9 @@
       <div class="cal-bar">
         <div class="cal-nav"><button class="btn btn-sm btn-quiet" data-nav="today">Today</button><button class="icon-btn" data-nav="-1" aria-label="Previous">‹</button><button class="icon-btn" data-nav="1" aria-label="Next">›</button><h3>${e(title)}</h3></div>
         <div class="cal-tools">
-          ${compact ? "" : `<select class="input cal-scope" aria-label="Whose calendar"><option value="me" ${S.scope === "me" ? "selected" : ""}>My calendar</option><option value="team" ${S.scope === "team" ? "selected" : ""}>Whole team</option>${tm.filter((t) => t.email !== me()).map((t) => `<option value="${e(t.email)}" ${S.scope === t.email ? "selected" : ""}>${e(t.name)}</option>`).join("")}</select>`}
+          ${compact || opts.team ? "" : `<select class="input cal-scope" aria-label="Whose calendar"><option value="me" ${S.scope === "me" ? "selected" : ""}>My calendar</option><option value="team" ${S.scope === "team" ? "selected" : ""}>Whole team</option>${tm.filter((t) => t.email !== me()).map((t) => `<option value="${e(t.email)}" ${S.scope === t.email ? "selected" : ""}>${e(t.name)}</option>`).join("")}</select>`}
           <div class="seg-tabs cal-modes">${[["month", "Month"], ["week", "Week"], ["agenda", "Agenda"]].map(([k, l]) => `<a href="#" data-mode="${k}" class="${S.mode === k ? "on" : ""}">${l}</a>`).join("")}</div>
-          ${compact ? `<a class="btn btn-sm btn-quiet" href="#calendar">Open calendar →</a>` : `<button class="btn btn-sm btn-quiet" id="cal-set" title="Google Calendar, emails">⚙ Settings</button>`}
+          ${compact || opts.team ? `<a class="btn btn-sm btn-quiet" href="#calendar">Open calendar →</a>` : `<button class="btn btn-sm btn-quiet" id="cal-set" title="Google Calendar, emails">⚙ Settings</button>`}
           <button class="btn btn-sm btn-red" id="cal-new">+ New event</button>
         </div>
       </div>
@@ -526,9 +526,9 @@
     if (sub) sub.textContent = today.length ? `Today: ${today.slice(0, 3).map((i) => (i.allDay ? "" : fmtT(i.start) + " ") + i.title).join(" · ")}${today.length > 3 ? " …" : ""}` : "Nothing else on today";
   }
   async function teamCard(el) {
-    S.scope = "team";
-    el.innerHTML = `<div class="ph"><h3>📅 Team calendar</h3><p>Who's free, who's busy. Private and Google events show as “Busy”.</p></div><div class="cal" data-cal-team></div>`;
-    await mount($(".cal", el), { full: false });
+    S.scope = "team"; S.mode = "month"; S.cursor = startOfDay(new Date());
+    el.innerHTML = `<div class="ph"><h3>📅 Team calendar</h3><p>Private and Google events show as “Busy”</p></div><div class="cal" data-cal-team></div>`;
+    await mount($(".cal", el), { full: false, team: true });
   }
 
   // Free video room (Jitsi Meet): unique, hard-to-guess link per meeting

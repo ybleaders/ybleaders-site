@@ -37,8 +37,8 @@
         <div><small>${e(new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }))}</small><h2>Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, team</h2>
           <div class="hub-now" id="hub-now">${tm.map((t) => `<span class="hub-person" data-who="${e(t.email)}">${av(t.email)}<b>${e(first(t.email))}</b><small>…</small></span>`).join("")}</div></div>
         <div class="hub-actions">
-          <button class="btn btn-red" id="h-meet">🎥 Start a meeting</button>
-          <button class="btn btn-ghost" id="h-task">+ Task</button><button class="btn btn-ghost" id="h-event">+ Event</button><button class="btn btn-ghost" id="h-notes">🗒 Meeting notes</button><a class="btn btn-ghost" href="#programs">✓ Attendance</a><a class="btn btn-ghost" href="#marketing">✉ Email campaign</a>
+          <button class="btn btn-sm btn-red" id="h-meet">🎥 Start meeting</button><button class="btn btn-sm btn-ghost" id="h-task">＋ Task</button><button class="btn btn-sm btn-ghost" id="h-event">＋ Event</button>
+          <button class="btn btn-sm btn-ghost" id="h-notes">🗒 Notes</button><a class="btn btn-sm btn-ghost" href="#programs">✓ Attendance</a><a class="btn btn-sm btn-ghost" href="#marketing">✉ Campaign</a>
         </div>
       </section>
       <div class="panels">
@@ -65,8 +65,25 @@
         <section class="panel c12">
           <div class="ph"><h3>Shortcuts</h3></div>
           <div class="hub-tiles">
-            ${[["#calendar", "📅", "Calendar"], ["#work", "✅", "Workspace"], ["#people", "👥", "People"], ["#programs", "🎓", "Programs & attendance"], ["#programs?tab=events", "🗓", "Events & check-in"], ["#finance", "💰", "Finance"], ["#marketing", "✉️", "Marketing"], ["#inbox", "📥", "Inbox"], ["#website", "🌐", "Website"], ["#reports", "📊", "Reports"]].map(([h, i, l]) => `<a class="hub-tile" href="${h}"><span>${i}</span><b>${l}</b></a>`).join("")}
-            ${lists.map((c) => { const n = YBL.records(c.id).filter((r) => r.status === "New").length; return `<a class="hub-tile" href="#work/${e(c.id)}"><span>${e(c.icon || "📁")}</span><b>${e(c.name)}</b>${n ? `<em class="ws-new-badge">${n} new</em>` : ""}</a>`; }).join("")}
+            ${(() => {
+              const newIn = (id) => YBL.records(id).filter((r) => r.status === "New").length;
+              const wsNew = lists.reduce((t, c) => t + newIn(c.id), 0);
+              const inboxNew = (YBL.inbox ? YBL.inbox() : []).filter((x) => x.status === "new").length;
+              return [
+                ["#calendar", "📅", "Calendar", "Month, week, agenda", 0],
+                ["#work/tasks?who=me", "✅", "My tasks", `${mine.length} open`, 0],
+                ["#work", "🗂", "Workspace", `${lists.length} team lists`, wsNew],
+                ["#people", "👥", "People", "Registrations", 0],
+                ["#programs", "🎓", "Programs & events", "Attendance · check-in", 0],
+                ["#finance", "💰", "Finance", "Budgets · gifts", 0],
+                ["#marketing", "✉️", "Marketing", "Email campaigns", 0],
+                ["#inbox", "📥", "Inbox", "Website messages", inboxNew],
+                ["#work/testimonials", "💬", "Stories", "Member testimonials", newIn("testimonials")],
+                ["#website", "🌐", "Website", "Edit the site", 0],
+                ["#reports", "📊", "Reports", "Numbers for funders", 0],
+                ["#team", "🛡", "Team access", "Approvals · profiles", 0],
+              ].map(([h, i, l, sub, n]) => `<a class="hub-tile" href="${h}"><span>${i}</span><b>${l}<small>${e(sub)}</small></b>${n ? `<em class="ws-new-badge">${n} new</em>` : ""}</a>`).join("");
+            })()}
           </div>
         </section>
         <section class="panel c12">
