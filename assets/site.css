@@ -412,4 +412,4 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .chip input:focus-
 .member.lead-member > div { padding: 28px 32px; }
 .member.lead-member p + p { margin-top: 10px; }
 .member.lead-member h3 { font-size: 1.8rem; }
-@media (max-width: 720px) { .member.lead-member .m-photo { min-height: 0; aspect-ratio: 4 / 3; } }
+@media (max-width: 720px) { .member.lead-member { grid-template-columns: 1fr; } .member.lead-member .m-photo { min-height: 0; height: auto; aspect-ratio: 4 / 3; } .member.lead-member > div { padding: 20px; } }
