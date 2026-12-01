@@ -54,10 +54,10 @@ body.menu-open { overflow: hidden; }
 @media (max-width: 640px) { .page-hero-inner { padding: 48px 0 44px; } .page-hero::after { background: rgba(13,13,13,.8); } }
 
 /* Layout helpers */
-.split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 48px; align-items: center; }
 .split.reverse > :first-child { order: 2; }
 .form-split { align-items: start; }
-@media (max-width: 860px) { .split { grid-template-columns: 1fr; gap: 28px; } .split.reverse > :first-child { order: 0; } }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0,1fr); gap: 28px; } .split.reverse > :first-child { order: 0; } }
 .narrow { max-width: 780px; }
 .lead-dark { font-size: 1.12rem; color: #2f2e2b; }
 .photo-stack { position: relative; padding: 0 0 48px 48px; }
@@ -425,3 +425,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .chip input:focus-
 .testimonial .t-full p { font-size: 1rem; margin: 0 0 10px; }
 .testimonial:has(.t-more[open]) .t-short { display: none; }
 .testimonial:has(.t-more[open]) .t-full { border-left: 0; padding-left: 0; margin-top: 0; }
+/* Phones: team photos are portraits (4:5); show them whole instead of a 4:3 crop that cut off heads and chins */
+@media (max-width: 720px) {
+  .member img, .member.lead-member .m-photo { aspect-ratio: 4 / 5; }
+  .member.lead-member .m-photo { width: 100%; max-width: 420px; justify-self: center; }
+  .member.lead-member .m-photo img { object-position: center top; }
+}

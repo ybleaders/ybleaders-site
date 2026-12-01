@@ -116,7 +116,7 @@ textarea.input { min-height: 88px; resize: vertical; }
 .span2 { grid-column: span 2; }
 .span-all { grid-column: 1 / -1; }
 @media (max-width: 720px) {
-  .g2, .g3, .g4 { grid-template-columns: 1fr; }
+  .g2, .g3, .g4 { grid-template-columns: minmax(0,1fr); }
   .span2 { grid-column: auto; }
 }
 
