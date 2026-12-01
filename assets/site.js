@@ -80,7 +80,7 @@
   const chips = (name, items) => `<div class="chips">${items.map((i) => `<label class="chip"><input type="checkbox" name="${name}" value="${e(i)}"><span>${e(i)}</span></label>`).join("")}</div>`;
 
   /* ---------------- About ---------------- */
-  const teamCard = (m, lead) => `<article class="member ${lead ? "lead-member" : ""}">${m.photo ? `<figure class="m-photo"><img src="${e(m.photo)}" alt="${e(m.caption || m.name)}">${m.caption ? `<figcaption>${e(m.caption)}</figcaption>` : ""}</figure>` : `<div class="avatar-lg">${e(m.name.split(" ").map((x) => x[0]).join("").slice(0, 2))}</div>`}<div><span class="kicker">${e(m.role)}</span><h3>${e(m.name)}</h3><p>${e(m.bio)}</p></div></article>`;
+  const teamCard = (m, lead) => `<article class="member ${lead ? "lead-member" : ""}">${m.photo ? `<figure class="m-photo"><img src="${e(m.photo)}" alt="${e(m.caption || m.name)}">${m.caption ? `<figcaption>${e(m.caption)}</figcaption>` : ""}</figure>` : `<div class="avatar-lg">${e(m.name.split(" ").map((x) => x[0]).join("").slice(0, 2))}</div>`}<div><span class="kicker">${e((m.role || "").trim())}</span><h3>${e(m.name)}</h3><p>${e(m.bio)}</p>${/^https:\/\/(www\.)?linkedin\.com\//.test(m.linkedin || "") ? `<a class="m-link" href="${e(m.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</div></article>`;
 
   function about() {
     const S = YBL.site();

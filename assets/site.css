@@ -402,3 +402,5 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .chip input:focus-
 /* Campaign headline: "Giving Tuesday: Invest in…" */
 .camp-band h3 span { color: rgba(255,255,255,.82); }
 .stories-list { display: grid; gap: 22px; }
+.member .m-link { display: inline-block; margin-top: 10px; font-weight: 700; font-size: .85rem; color: #0a66c2; text-decoration: none; }
+.member .m-link:hover { text-decoration: underline; }
