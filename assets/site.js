@@ -485,7 +485,7 @@
   function team() {
     const S = YBL.site();
     main().innerHTML = hero({ kicker: e(YBL.navLabel("about")), title: "Meet our team", sub: "The volunteers and leaders behind Young Born Leaders.", photo: "ybl-group-tees.jpg", pos: "center 30%" }) + `
-      <section class="section wrap"><div class="team">${S.team.map((m, i) => teamCard(m, i === 0)).join("")}</div>
+      <section class="section wrap"><div class="team">${S.team.filter((m) => m && m.name).map((m) => teamCard(m, true)).join("")}</div>
         <p class="muted" style="margin-top:18px">Interested in joining our board or volunteering? <a href="/get-involved">Get involved →</a></p></section>
       ${ctaBand("Want to help lead?", "Mentors, coaches, tutors and event volunteers make YBL possible.", `<a class="btn btn-red" href="/volunteer">Volunteer</a><a class="btn btn-ghost-light" href="/about">Our story</a>`)}`;
   }

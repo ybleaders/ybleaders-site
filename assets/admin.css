@@ -926,3 +926,25 @@ table.fin-lines tfoot td { font-weight: 800; padding: 10px 8px; border-top: 2px 
 .pq-answers h4 { margin: 0; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .pq-answers div { display: grid; }
 .pq-answers small { color: var(--muted); }
+.mk-track-note { font-size: .82rem; margin: -6px 0 14px; }
+
+/* Attendance (admin-attendance.js) */
+.att-head { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+.att-head .field { min-width: 220px; }
+.att-actions { margin-left: auto; }
+.att-bulk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.att-bulk .muted { font-size: .82rem; margin-left: auto; }
+.att-list { display: grid; gap: 6px; }
+.att-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #faf9f6; }
+.att-row > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.att-row small { color: var(--muted); font-size: .78rem; }
+.att-alert { color: var(--red); font-weight: 700; }
+.att-seg { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; flex-shrink: 0; }
+.att-seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 999px; font: 700 .8rem var(--font); color: var(--muted); cursor: pointer; }
+.att-seg button.on { background: var(--c); color: #fff; }
+.att-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; }
+.att-sessions { display: grid; gap: 6px; max-height: 300px; overflow: auto; }
+.att-sess { display: flex; flex-direction: column; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); color: inherit; text-decoration: none; }
+.att-sess span { font-size: .8rem; color: var(--muted); }
+.att-sess.on, .att-sess:hover { border-color: var(--ink); }
+@media (max-width: 640px) { .att-row { flex-direction: column; align-items: flex-start; } .att-actions { margin-left: 0; } }

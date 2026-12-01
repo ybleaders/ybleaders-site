@@ -163,6 +163,11 @@
         { k: "notes", label: "Notes", type: "textarea" },
       ],
     },
+    // Attendance: one record per program session (admin-attendance.js). Not shown as a Workspace list.
+    {
+      id: "attendance", name: "Attendance", icon: "🗓️", system: true, sort: 31, statuses: ["Taken"], title: ["date"], subtitle: "program",
+      fields: [{ k: "program", label: "Program", type: "text" }, { k: "date", label: "Date", type: "date" }, { k: "note", label: "Note", type: "text" }],
+    },
     // Console notifications (the bell): who did what to which task. Not shown as a Workspace list.
     {
       id: "alerts", name: "Notifications", icon: "🔔", system: true, sort: 30, statuses: ["Unread", "Read"], title: ["text"], subtitle: "kind",

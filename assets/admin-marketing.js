@@ -138,7 +138,7 @@
       if (!db) return [];
       const out = [];
       for (let i = 0; ; i += 1000) {
-        const rows = ok(await db.from("mkt_sends").select("email,status,error,sent_at").eq("campaign_id", id).order("email").range(i, i + 999));
+        const rows = ok(await db.from("mkt_sends").select("email,status,error,sent_at,last_event").eq("campaign_id", id).order("email").range(i, i + 999));
         out.push(...rows); if (rows.length < 1000) break;
       }
       return out;
@@ -343,7 +343,7 @@
     const done = list.filter((c) => ["sent", "canceled"].includes(c.status));
     const card = (c) => {
       const st = c.stats || {};
-      const meta = c.status === "sent" ? `Sent ${when(c.sent_at)} · ${plural(Number(st.sent) || 0, "email")}${st.failed ? ` · <span style="color:var(--red)">${st.failed} failed</span>` : ""}`
+      const meta = c.status === "sent" ? `Sent ${when(c.sent_at)} · ${plural(Number(st.sent) || 0, "email")}${st.tracked_at ? ` · ${pct2(st.opened, st.sent)} opened` : ""}${st.failed ? ` · <span style="color:var(--red)">${st.failed} failed</span>` : ""}`
         : c.status === "scheduled" ? `Sends ${when(c.send_at)} · ${e(audienceLabel(c.audience))}`
         : ["queued", "sending"].includes(c.status) ? `${Number(st.sent) || 0} of ${Number(st.recipients) || "…"} sent`
         : `Edited ${when(c.updated_at)}`;
@@ -717,6 +717,9 @@
     draw();
   }
 
+  const pct2 = (a, b) => (Number(b) ? Math.round(((Number(a) || 0) / Number(b)) * 100) + "%" : "—");
+  const EVENT = { delivered: ["Delivered", "#1a9a4b"], opened: ["Opened", "#2c5aa0"], clicked: ["Clicked", "#7a3fb0"], bounced: ["Bounced", "#d71920"], complained: ["Marked spam", "#d71920"], delivery_delayed: ["Delayed", "#c77700"] };
+
   /* ---------- Results (sending / sent / stopped) ---------- */
   async function results(camp, set) {
     const st = camp.stats || {};
@@ -732,10 +735,11 @@
       ${st.error ? `<div class="mk-warn" style="margin-bottom:14px">${e(st.error)}</div>` : ""}
       <div class="kpis slim">
         <div class="kpi" style="--k:var(--ink)"><small>Recipients</small><b>${total.toLocaleString()}</b><span>${e(audienceLabel(camp.audience))}</span></div>
-        <div class="kpi" style="--k:var(--green)"><small>Delivered to inbox provider</small><b>${sent.toLocaleString()}</b><span>${camp.sent_at ? "Finished " + e(when(camp.sent_at)) : live ? "In progress…" : ""}</span></div>
+        <div class="kpi" style="--k:var(--green)"><small>Sent</small><b>${sent.toLocaleString()}</b><span>${st.tracked_at ? `${Number(st.delivered) || 0} delivered · ` : ""}${camp.sent_at ? "Finished " + e(when(camp.sent_at)) : live ? "In progress…" : ""}</span></div>
         <div class="kpi" style="--k:var(--red)"><small>Failed</small><b>${failed.toLocaleString()}</b><span>${failed ? "see list below" : "none"}</span></div>
-        <div class="kpi" style="--k:#2c5aa0"><small>Subject</small><b style="font-size:1.05rem;line-height:1.3;font-family:var(--font)">${e(camp.subject)}</b><span>${st.preview ? "Preview build: nothing was emailed" : ""}</span></div>
+        <div class="kpi" style="--k:#2c5aa0"><small>Opened</small><b>${pct2(st.opened, sent)}</b><span>${Number(st.opened) || 0} people · ${Number(st.clicked) || 0} clicked (${pct2(st.clicked, sent)})</span></div>
       </div>
+      <p class="muted mk-track-note">${st.tracked_at ? `Opens, clicks and bounces update every 15 minutes (last ${e(when(st.tracked_at))}).${st.bounced ? ` ${st.bounced} bounced.` : ""}` : camp.status === "sent" && !st.preview ? "Opens, clicks and bounces appear here within 15 minutes of sending." : ""} Opens are approximate: some email apps block or pre-load images.</p>
       ${live || camp.status === "failed" ? `<div class="mk-progress"><i style="width:${pct}%"></i></div><p class="muted" style="margin:6px 0 16px">${live ? `Sending in batches of 100… ${sent} of ${total || "…"} done. You can leave this page; it keeps going.` : `${sent} of ${total} sent before it stopped.`}</p>` : ""}
       <div class="mk-ed-grid">
         <div class="panel"><div class="ph"><h3>Recipients</h3><input class="input" id="r-q" placeholder="Search email" style="max-width:220px"></div><div id="r-list" class="mk-list"><p class="muted">Loading…</p></div></div>
@@ -753,7 +757,7 @@
     const draw = () => {
       const q = ($("#r-q").value || "").toLowerCase();
       const list = rows.filter((r) => !q || r.email.includes(q)).sort((a, b) => (a.status === "failed" ? -1 : 0) - (b.status === "failed" ? -1 : 0));
-      $("#r-list").innerHTML = list.length ? `<table class="mk-table"><tbody>${list.slice(0, 400).map((r) => `<tr><td>${e(r.email)}</td><td>${r.status === "sent" ? '<span class="ws-pill" style="--c:#1a9a4b">Sent</span>' : r.status === "failed" ? `<span class="ws-pill" style="--c:#d71920" title="${e(r.error || "")}">Failed</span><small class="muted"> ${e((r.error || "").slice(0, 80))}</small>` : '<span class="ws-pill" style="--c:#c77700">Waiting</span>'}</td></tr>`).join("")}</tbody></table>${list.length > 400 ? `<p class="muted">+ ${list.length - 400} more</p>` : ""}` : `<p class="muted">${YBL.CLOUD ? "No recipients yet." : "Preview build: no recipient list."}</p>`;
+      $("#r-list").innerHTML = list.length ? `<table class="mk-table"><tbody>${list.slice(0, 400).map((r) => `<tr><td>${e(r.email)}</td><td>${r.status === "sent" ? (EVENT[r.last_event] ? `<span class="ws-pill" style="--c:${EVENT[r.last_event][1]}">${EVENT[r.last_event][0]}</span>` : '<span class="ws-pill" style="--c:#1a9a4b">Sent</span>') : r.status === "failed" ? `<span class="ws-pill" style="--c:#d71920" title="${e(r.error || "")}">Failed</span><small class="muted"> ${e((r.error || "").slice(0, 80))}</small>` : '<span class="ws-pill" style="--c:#c77700">Waiting</span>'}</td></tr>`).join("")}</tbody></table>${list.length > 400 ? `<p class="muted">+ ${list.length - 400} more</p>` : ""}` : `<p class="muted">${YBL.CLOUD ? "No recipients yet." : "Preview build: no recipient list."}</p>`;
     };
     $("#r-q").oninput = draw; draw();
     if (live) pollTimer = setTimeout(async () => { if (!location.hash.startsWith("#marketing/" + camp.id)) return; const fresh = await api.campaign(camp.id).catch(() => null); if (fresh) results(fresh, set); }, 4000);
