@@ -64,10 +64,29 @@
       <h3 class="ws-group ws-lists-h">Team lists</h3>
       <div class="ws-intro"><p class="muted">Shared tools for the YBL team. Each list has its own fields, statuses and, if you want, a form on the website. Change any of it under <b>Fields &amp; form</b>.</p>
         <button class="btn btn-sm btn-red" id="ws-new">+ New list</button></div>
-      <div class="ws-cards"><a class="ws-card fin" href="#finance"><div class="ws-card-top"><span class="ws-ico">💰</span><b>Finance</b></div><p>Budgets, expenses, income and the Giving Tuesday campaign.</p><div class="ws-counts"><span>${YBL.records("budgets").length} budgets</span><span>${YBL.records("expenses").length} expenses</span><span>${YBL.records("income").length} gifts</span></div></a></div>
-      ${Object.entries(groups).map(([g, list]) => `<h3 class="ws-group">${e(g)}</h3><div class="ws-cards">${list.map(card).join("")}</div>`).join("")}`;
+      <div class="ws-cols">${listColumns(groups)}</div>`;
     $("#ws-new").onclick = newCollection;
     wireMyWork();
+  }
+
+  // Team lists as side-by-side category columns (compact rows), so every category is visible without scrolling
+  const GROUP_ORDER = ["Operations", "Programs", "Communications", "Fundraising", "Finance"];
+  const GROUP_ICON = { Operations: "⚙️", Programs: "🎓", Communications: "📣", Fundraising: "🤝", Finance: "💰", Other: "📁" };
+  function listColumns(groups) {
+    if (!groups.Finance) groups.Finance = [];
+    const names = Object.keys(groups).sort((a, b) => (GROUP_ORDER.indexOf(a) + 1 || 99) - (GROUP_ORDER.indexOf(b) + 1 || 99));
+    const row = (c) => {
+      const recs = YBL.records(c.id);
+      const fresh = recs.filter((r) => r.status === "New").length;
+      const open = recs.filter((r) => !/^(done|closed|archived|declined|cancelled|ended|inactive)$/i.test(r.status || "")).length;
+      return `<a class="ws-row" href="#work/${e(c.id)}" title="${e(c.description || "")}"><span class="ws-ico">${e(c.icon || "📁")}</span>
+        <span class="ws-row-main"><b>${e(c.name)}</b><small>${recs.length} item${recs.length === 1 ? "" : "s"}${open !== recs.length ? ` · ${open} open` : ""}${c.form && c.form.enabled ? ` · <i class="ws-live">form live</i>` : ""}</small></span>
+        ${fresh ? `<em class="ws-new-badge">${fresh} new</em>` : ""}</a>`;
+    };
+    const fin = `<a class="ws-row fin" href="#finance"><span class="ws-ico">💰</span><span class="ws-row-main"><b>Finance hub</b><small>${YBL.records("budgets").length} budgets · ${YBL.records("expenses").length} expenses · ${YBL.records("income").length} gifts</small></span></a>`;
+    const mkt = `<a class="ws-row" href="#marketing"><span class="ws-ico">✉️</span><span class="ws-row-main"><b>Email campaigns</b><small>Marketing tab</small></span></a>`;
+    return names.map((g) => `<section class="ws-col"><h4><span>${GROUP_ICON[g] || "📁"}</span>${e(g)}<em>${groups[g].length + (g === "Finance" || g === "Communications" ? 1 : 0)}</em></h4>
+      <div class="ws-col-list">${g === "Finance" ? fin : ""}${g === "Communications" ? mkt : ""}${groups[g].map(row).join("") || '<p class="muted" style="font-size:.82rem;margin:6px 2px">No lists yet</p>'}</div></section>`).join("");
   }
 
   function card(c) {
