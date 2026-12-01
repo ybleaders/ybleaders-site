@@ -244,5 +244,6 @@
     };
   }
 
+  window.YBLHub = { startMeeting, notes };
   window.YBLAdminViews = Object.assign(window.YBLAdminViews || {}, { hub: ["YBL Team", hub, "The team's home: calendar, to-dos, board, meetings and shortcuts"] });
 })();

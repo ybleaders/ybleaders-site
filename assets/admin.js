@@ -126,7 +126,7 @@
 
   /* ---------- Router ---------- */
   const VIEWS = {
-    today: ["Today", today, ""], people: ["People", people, "filters"], programs: ["Programs & Events", programsEvents, ""],
+    today: ["Me", today, ""], people: ["People", people, "filters"], programs: ["Programs & Events", programsEvents, ""],
     inbox: ["Inbox", inbox, ""], website: ["Website", website, ""], reports: ["Reports", reports, "filters"], settings: ["Settings & data", dataView, ""],
     team: ["Team access", teamView, ""],
   };
@@ -153,6 +153,7 @@
     const [title, fn, mode] = VIEWS[key];
     charts.splice(0).forEach((c) => c.destroy());
     $$("#side-nav a, .side-foot a[data-v], .tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.v === key));
+    $$(".nav-group").forEach((g) => { if (g.dataset.open !== "user") g.classList.toggle("open", [...g.querySelectorAll("[data-v]")].some((a) => a.dataset.v === key) || (key === "team")); });
     $("#side").classList.remove("open");
     $("#view-title").textContent = title;
     $("#view-sub").textContent = key === "today" ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : SUBS[key] || `${mode && progFilter !== "all" ? prog(progFilter).name + " · " : ""}Fall 2026 season`;
@@ -276,17 +277,20 @@
     const empty = (txt) => `<p class="t-empty">✓ ${txt}</p>`;
     view.innerHTML = `
       <section class="hello">
-        <div><span class="kicker">${new Date().toLocaleDateString("en-US", { weekday: "long" })}</span><h2>Good ${hr < 12 ? "morning" : hr < 17 ? "afternoon" : "evening"}, ${e((YBL.currentAccount() || {}).first || "team")}</h2>
+        <div><span class="kicker">${new Date().toLocaleDateString("en-US", { weekday: "long" })}</span><h2>Good ${hr < 12 ? "morning" : hr < 17 ? "afternoon" : "evening"}, ${e((window.YBLMe && window.YBLMe.firstName()) || (YBL.currentAccount() || {}).first || "team")}</h2>
           <p>${total ? `You have <b>${total}</b> item${total === 1 ? "" : "s"} to handle: ${[c.approve && `${c.approve} to approve`, c.sig && `${c.sig} signature${c.sig === 1 ? "" : "s"} pending`, c.msgs && `${c.msgs} new message${c.msgs === 1 ? "" : "s"}`, c.follow && `${c.follow} famil${c.follow === 1 ? "y" : "ies"} to contact`].filter(Boolean).join(" · ")}.` : "You're all caught up. Nice work! 🎉"}</p></div>
         <img src="assets/logo-ybl.png" alt="">
       </section>
-      <div class="kpis slim">
-        <div class="kpi" style="--k:var(--green)"><small>Active participants</small><b>${active}</b></div>
-        <div class="kpi" style="--k:var(--amber)"><small>Waiting for approval</small><b>${c.approve}</b></div>
-        <div class="kpi" style="--k:var(--red)"><small>New this week</small><b>${week}</b></div>
-        <div class="kpi" style="--k:var(--ink)"><small>Families served</small><b>${new Set(R.map((r) => r.unitId)).size}</b></div>
+      ${window.YBLMe ? '<section class="me-bar" id="me-bar"></section>' : ""}
+      <div class="me-split">
+        ${window.YBLCalendar ? '<section class="panel t-cal" id="today-cal"></section>' : ""}
+        <div class="me-stats">
+          <div class="kpi" style="--k:var(--green)"><small>Active participants</small><b>${active}</b></div>
+          <div class="kpi" style="--k:var(--amber)"><small>Waiting for approval</small><b>${c.approve}</b></div>
+          <div class="kpi" style="--k:var(--red)"><small>New this week</small><b>${week}</b></div>
+          <div class="kpi" style="--k:var(--ink)"><small>Families served</small><b>${new Set(R.map((r) => r.unitId)).size}</b></div>
+        </div>
       </div>
-      ${window.YBLCalendar ? '<section class="panel t-cal" id="today-cal"></section>' : ""}
       <div class="t-grid">
         ${window.YBLWorkspace ? window.YBLWorkspace.todayCard(card, empty) : ""}
         ${card("wide", "✓", "Registrations to approve", pending.length, pending.slice(0, 6).map((r) => personRow(r, `<button class="btn btn-sm btn-green" data-approve="${r.id}">Approve</button><button class="btn btn-sm btn-quiet" data-wait="${r.id}">Waitlist</button>`)).join("") || empty("No registrations waiting."),
@@ -306,6 +310,7 @@
     $$("[data-sig]").forEach((b) => (b.onclick = () => copySignLink(YBL.registration(b.dataset.sig))));
     $$("[data-paper]").forEach((b) => (b.onclick = () => paperSigned(YBL.registration(b.dataset.paper))));
     if (window.YBLWorkspace) window.YBLWorkspace.wireTasks(view);
+    if (window.YBLMe && $("#me-bar")) window.YBLMe.mount($("#me-bar"));
     if (window.YBLCalendar && $("#today-cal")) window.YBLCalendar.todayCard($("#today-cal"));
   }
 
@@ -1011,7 +1016,7 @@
   }
 
   function dataView() {
-    view.innerHTML = `<div class="panels">
+    view.innerHTML = `<div class="panels">${window.YBLMe ? window.YBLMe.appearanceCard() : ""}
       <section class="panel c6"><div class="ph"><h3>Import registrations</h3></div>
         <p class="muted" style="font-size:.9rem">Upload a CSV in the same <b>Reg Template</b> format your current system exports (64 columns). Existing Member IDs are updated, and new ones are added.</p>
         <label class="dropzone" id="drop"><input type="file" accept=".csv" id="file" class="sr-only"><b style="font-family:var(--display);font-size:1.3rem;text-transform:uppercase">Drop CSV here</b><br><span class="muted">or click to choose a file</span></label>
@@ -1027,6 +1032,7 @@
       ${YBL.CLOUD ? `<section class="panel c12"><div class="ph"><h3>Sample records</h3></div><p class="muted" style="font-size:.9rem;margin-bottom:10px">Data is saved to the YBL database and shared by all staff. Records marked “sample” can be removed in one click.</p><button class="btn btn-sm btn-quiet" id="rm-sample">Remove sample records</button></section>` : `<section class="panel c12"><div class="ph"><h3>Demo data</h3></div><p class="muted" style="font-size:.9rem;margin-bottom:10px">This preview stores data in your browser. It includes 3 sample records marked “sample” (a parent registering a child, a teen waiting on a parent signature, and a Leading Families sign-up) so you can see how each looks. Reset restores the original data and removes test accounts.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-sm btn-quiet" id="rm-sample">Remove sample records</button><button class="btn btn-sm btn-quiet" id="reset" style="color:var(--red)">Reset all demo data</button></div></section>`}
     </div>`;
+    if (window.YBLMe && $("#me-theme")) window.YBLMe.wireAppearance($("#me-theme"));
     $$("[data-x]").forEach((b) => (b.onclick = () => { const id = b.dataset.x; const rows = YBL.registrations().filter((r) => id === "all" || r.programId === id); YBL.download(`ybl-${id}-${new Date().toISOString().slice(0, 10)}.csv`, YBL.toCSV(rows)); toast(`Exported ${rows.length} rows`); }));
     const drop = $("#drop"), file = $("#file");
     const handle = (f) => {

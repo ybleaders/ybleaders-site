@@ -172,6 +172,8 @@
       id: "meetings", name: "Meeting notes", icon: "🗒️", system: true, sort: 33, statuses: ["Planned", "Done"], title: ["title"], subtitle: "date",
       fields: [{ k: "title", label: "Meeting", type: "text" }, { k: "date", label: "Date", type: "date" }, { k: "agenda", label: "Agenda", type: "textarea" }, { k: "notes", label: "Notes", type: "textarea" }, { k: "decisions", label: "Decisions", type: "textarea" }, { k: "link", label: "Video link", type: "url" }, { k: "recording", label: "Recording link", type: "url" }],
     },
+    // Personal preferences (admin-me.js): shortcuts + theme, one record per person (id "pref:<email>").
+    { id: "prefs", name: "Preferences", icon: "⚙️", system: true, sort: 34, statuses: ["Saved"], title: ["owner"], subtitle: "", fields: [{ k: "owner", label: "Owner", type: "text" }] },
     // Attendance: one record per program session (admin-attendance.js). Not shown as a Workspace list.
     {
       id: "attendance", name: "Attendance", icon: "🗓️", system: true, sort: 31, statuses: ["Taken"], title: ["date"], subtitle: "program",
