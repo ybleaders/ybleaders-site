@@ -615,7 +615,7 @@
           <div class="pstats"><div><b>${a}</b><small>Active</small></div><div><b>${pe}</b><small>Pending</small></div><div><b>${w}</b><small>Waitlist</small></div><div><b>${Math.max(0, p.capacity - a - pe)}</b><small>Open</small></div></div>
           <small class="muted">${YBL.pretty(p.start)} – ${YBL.pretty(p.end)} · ${rs.filter((r) => r.health.allergies).length} allergy alerts · ${rs.filter((r) => r.transport).length} need transport</small>
           ${pageStatus(p)}
-          <div class="row-btns"><button class="btn btn-sm" data-roster="${p.id}">Roster</button><button class="btn btn-sm btn-quiet" data-edit="${p.id}">Edit</button><button class="btn btn-sm btn-quiet" data-edit-page="${p.id}">Edit page &amp; photos</button><a class="btn btn-sm btn-quiet" href="/program/${p.id}" target="_blank" rel="noopener">Preview ↗</a><button class="btn btn-sm btn-quiet" data-copy-prog="${p.id}">Copy share link</button><button class="btn btn-sm btn-quiet" data-exp="${p.id}">Export CSV</button><a class="btn btn-sm btn-quiet" href="#people" data-filter="${p.id}">View all</a></div>
+          <div class="row-btns"><button class="btn btn-sm" data-roster="${p.id}">Roster</button><a class="btn btn-sm btn-green" href="#attendance?p=${p.id}">✓ Attendance</a><button class="btn btn-sm btn-quiet" data-edit="${p.id}">Edit</button><button class="btn btn-sm btn-quiet" data-edit-page="${p.id}">Edit page &amp; photos</button><a class="btn btn-sm btn-quiet" href="/program/${p.id}" target="_blank" rel="noopener">Preview ↗</a><button class="btn btn-sm btn-quiet" data-copy-prog="${p.id}">Copy share link</button><button class="btn btn-sm btn-quiet" data-exp="${p.id}">Export CSV</button><a class="btn btn-sm btn-quiet" href="#people" data-filter="${p.id}">View all</a></div>
         </article>`; }).join("")}</div>`;
     $$("[data-roster]").forEach((b) => (b.onclick = () => roster(b.dataset.roster)));
     $$("[data-exp]").forEach((b) => (b.onclick = () => { const rows = YBL.registrations().filter((r) => r.programId === b.dataset.exp); YBL.download(`ybl-${b.dataset.exp}-${new Date().toISOString().slice(0, 10)}.csv`, YBL.toCSV(rows)); toast(`Exported ${rows.length} rows`); }));
@@ -826,7 +826,7 @@
     const list = [...YBL.events()].sort((a, b) => a.date.localeCompare(b.date));
     view.innerHTML = `<div class="toolbar"><p class="muted" style="margin:0;flex:1">Events show on family dashboards for matching programs. Families RSVP from their dashboard.</p><button class="btn btn-red btn-sm" id="new-ev">+ New event</button></div>
       <div class="table-wrap"><table class="data"><thead><tr><th>Event</th><th>When</th><th>Where</th><th>Programs</th><th>RSVPs</th><th></th></tr></thead><tbody>
-      ${list.map((ev) => `<tr><td><b>${e(ev.title)}</b></td><td>${new Date(ev.date).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</td><td>${e(ev.place)}</td><td>${ev.programs.includes("all") ? "All families" : ev.programs.map((p) => e(prog(p).name)).join(", ")}</td><td><button class="btn btn-sm btn-quiet" data-rsvps="${ev.id}"><b>${accounts.filter((a) => a.rsvps.includes(ev.id)).length}</b>&nbsp;going</button></td><td><button class="btn btn-sm btn-quiet" data-ev="${ev.id}">Edit</button></td></tr>`).join("")}
+      ${list.map((ev) => `<tr><td><b>${e(ev.title)}</b></td><td>${new Date(ev.date).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</td><td>${e(ev.place)}</td><td>${ev.programs.includes("all") ? "All families" : ev.programs.map((p) => e(prog(p).name)).join(", ")}</td><td><button class="btn btn-sm btn-quiet" data-rsvps="${ev.id}"><b>${accounts.filter((a) => a.rsvps.includes(ev.id)).length}</b>&nbsp;going</button></td><td style="white-space:nowrap"><a class="btn btn-sm btn-green" href="#attendance?e=${ev.id}">✓ Check-in</a> <button class="btn btn-sm btn-quiet" data-ev="${ev.id}">Edit</button></td></tr>`).join("")}
       </tbody></table></div>`;
     const edit = (ev) => {
       const isNew = !ev; ev = ev || { id: "ev" + Date.now().toString(36), title: "", date: "2026-11-20T18:00", place: "", programs: ["all"] };
@@ -987,7 +987,6 @@
     const row = (main, sub, right, em) => `<div class="team-row">${em && window.YBLWorkspace ? window.YBLWorkspace.avatar(em) : ""}<div class="t-main"><b>${main}</b><small>${sub}</small></div><div class="t-actions">${right}</div></div>`;
     const link = location.origin + "/admin.html?join";
     view.innerHTML = `<div class="panels">
-      ${window.YBLCalendar ? '<section class="panel c12 t-cal" id="team-cal"></section>' : ""}
       <section class="panel c12"><div class="ph"><h3>Waiting for approval${pending.length ? ` <span class="t-count">${pending.length}</span>` : ""}</h3></div>
         ${owner ? "" : `<p class="muted" style="font-size:.9rem">Only Mo and the YBL account can approve or deny new staff.</p>`}
         ${pending.map((r) => row(e(r.name || r.email), `${e(r.email)}${r.phone ? ` · ${e(r.phone)}` : ""} · asked ${when(r.created_at)}${r.note ? ` · “${e(r.note)}”` : ""}`,
@@ -1003,7 +1002,6 @@
         <p class="muted" style="font-size:.9rem">Send them this link. They create an account, confirm their email, and their request shows up here for approval.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px"><code class="join-link">${e(link)}</code><button class="btn btn-sm" id="copy-join">Copy link</button></div>
       </section></div>`;
-    if (window.YBLCalendar && $("#team-cal")) window.YBLCalendar.teamCard($("#team-cal"));
     const act = async (b, fn, done) => { b.disabled = true; try { await fn(); toast(done); teamView(); } catch (x) { b.disabled = false; toast(x.message || String(x)); } };
     $$("[data-ok]").forEach((b) => (b.onclick = () => act(b, () => YBL.decideStaff(b.dataset.ok, true), "Approved: they can sign in now ✓")));
     $$("[data-no]").forEach((b) => (b.onclick = () => { if (confirm(`Deny admin access for ${b.dataset.no}?`)) act(b, () => YBL.decideStaff(b.dataset.no, false), "Request denied"); }));

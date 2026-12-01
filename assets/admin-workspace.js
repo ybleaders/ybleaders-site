@@ -1324,5 +1324,5 @@
     window.addEventListener("focus", tick);
   }
 
-  window.YBLWorkspace = { newCount, newGifts, searchItems, openRecord, publishCampaign, maintainCampaigns, todayCard, wireTasks, myAlerts, maintainTasks, startRefresh, editProfile, avatar, openTask };
+  window.YBLWorkspace = { newCount, newGifts, searchItems, openRecord, publishCampaign, maintainCampaigns, todayCard, wireTasks, myAlerts, maintainTasks, startRefresh, editProfile, avatar, openTask, saveTask };
 })();

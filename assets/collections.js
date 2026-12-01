@@ -163,6 +163,15 @@
         { k: "notes", label: "Notes", type: "textarea" },
       ],
     },
+    // YBL Team hub (admin-hub.js): team board posts and meeting notes. Not shown as Workspace lists.
+    {
+      id: "board", name: "Team board", icon: "📌", system: true, sort: 32, statuses: ["Posted", "Pinned"], title: ["text"], subtitle: "by",
+      fields: [{ k: "text", label: "Post", type: "textarea" }, { k: "by", label: "By", type: "person" }],
+    },
+    {
+      id: "meetings", name: "Meeting notes", icon: "🗒️", system: true, sort: 33, statuses: ["Planned", "Done"], title: ["title"], subtitle: "date",
+      fields: [{ k: "title", label: "Meeting", type: "text" }, { k: "date", label: "Date", type: "date" }, { k: "agenda", label: "Agenda", type: "textarea" }, { k: "notes", label: "Notes", type: "textarea" }, { k: "decisions", label: "Decisions", type: "textarea" }, { k: "link", label: "Video link", type: "url" }, { k: "recording", label: "Recording link", type: "url" }],
+    },
     // Attendance: one record per program session (admin-attendance.js). Not shown as a Workspace list.
     {
       id: "attendance", name: "Attendance", icon: "🗓️", system: true, sort: 31, statuses: ["Taken"], title: ["date"], subtitle: "program",

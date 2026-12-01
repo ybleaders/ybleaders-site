@@ -352,7 +352,7 @@
     const isNew = !ev || !ev.id;
     const s0 = ev ? new Date(ev.start_at) : start || defaultStart();
     const e0 = ev ? new Date(ev.end_at) : new Date(+s0 + 3600000);
-    const w = ev ? JSON.parse(JSON.stringify(ev)) : { title: "", description: "", location: "", link: "", all_day: false, rrule: null, exdates: [], attendees: (preset.attendees || []).map((x) => ({ email: x, status: "needs" })), visibility: "team", color: "", reminders: [15], notify: true };
+    const w = ev ? JSON.parse(JSON.stringify(ev)) : { title: preset.title || "", description: preset.description || "", location: "", link: preset.link || "", all_day: false, rrule: null, exdates: [], attendees: (preset.attendees || []).map((x) => ({ email: x, status: "needs" })), visibility: "team", color: preset.color || "", reminders: [15], notify: true };
     w.reminders = w.reminders || [];
     const r = w.rrule || {};
     const tm = team().filter((t) => t.email !== me());
@@ -372,7 +372,7 @@
       <div class="cal-when-grid" id="ce-ends"><label class="field"><span>Ends</span><select class="input" name="ends"><option value="never" ${!r.until && !r.count ? "selected" : ""}>Never</option><option value="until" ${r.until ? "selected" : ""}>On a date</option><option value="count" ${r.count ? "selected" : ""}>After a number of times</option></select></label>
         <label class="field" id="ce-until"><span>Last date</span><input class="input" type="date" name="until" value="${e(r.until || "")}"></label><label class="field" id="ce-count"><span>Times</span><input class="input" type="number" min="1" max="500" name="count" value="${+r.count || 10}"></label></div>
       <label class="field"><span>Location</span><input class="input" name="location" value="${e(w.location)}" placeholder="Address or room"></label>
-      <label class="field"><span>Video call link</span><input class="input" name="link" value="${e(w.link)}" placeholder="Zoom / Google Meet / Teams link"></label>
+      <div class="field"><span>Video call link</span><div class="cal-inline"><input class="input" name="link" value="${e(w.link)}" placeholder="Zoom / Google Meet / Teams link"><button type="button" class="btn btn-sm btn-quiet" id="ce-room" title="Free video room, no account needed for guests">🎥 Create YBL room</button></div></div>
       <div class="field"><span>Guests</span><div class="cal-guestpick">${tm.map((t) => `<button type="button" class="ws-chip ${w.attendees.some((a) => a.email === t.email) ? "on" : ""}" data-g="${e(t.email)}"><i class="cal-av" style="--c:${personColor(t.email)}"></i>${e(t.name)} <em class="cal-free" data-free="${e(t.email)}"></em></button>`).join("") || '<span class="muted">No teammates yet.</span>'}</div></div>
       <div class="cal-findtime" id="ce-find"></div>
       <label class="field"><span>Notes</span><textarea class="input" name="description" rows="3" placeholder="Agenda, what to bring…">${e(w.description)}</textarea></label>
@@ -448,6 +448,7 @@
     $$("[data-g]", f).forEach((b) => (b.onclick = () => { const em = b.dataset.g; const has = w.attendees.some((a) => a.email === em); w.attendees = has ? w.attendees.filter((a) => a.email !== em) : [...w.attendees, { email: em, status: "needs" }]; b.classList.toggle("on", !has); findTime(); }));
     $$("[data-rem]", f).forEach((b) => (b.onclick = () => { const mn = +b.dataset.rem; w.reminders = w.reminders.includes(mn) ? w.reminders.filter((x) => x !== mn) : [...w.reminders, mn].sort((a, z) => a - z); b.classList.toggle("on"); }));
     $$("[data-color]", f).forEach((b) => (b.onclick = () => { w.color = b.dataset.color; $$("[data-color]", f).forEach((x) => x.classList.toggle("on", x === b)); }));
+    $("#ce-room", f).onclick = () => { f.elements.link.value = roomLink(val("title") || "Team meeting"); toast("Video room added. Guests just click Join; no account needed."); };
     sync();
     f.onsubmit = async (evt) => {
       evt.preventDefault();
@@ -530,6 +531,21 @@
     await mount($(".cal", el), { full: false });
   }
 
-  window.YBLCalendar = { todayCard, teamCard, badge, expand };
+  // Free video room (Jitsi Meet): unique, hard-to-guess link per meeting
+  function roomLink(title) {
+    const slug = String(title || "meeting").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 28) || "Meeting";
+    const rnd = (crypto.getRandomValues ? [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(36)).join("") : Math.random().toString(36).slice(2, 10));
+    return `https://meet.jit.si/YBL-${slug}-${rnd}`;
+  }
+  // Everything on the team calendar this month (for the YBL Team hub)
+  async function snapshot() {
+    const keep = { scope: S.scope, mode: S.mode, cursor: S.cursor };
+    S.scope = "team"; S.mode = "month"; S.cursor = startOfDay(new Date());
+    try { await load(true); return { list: items("team"), invites: pendingInvites() }; } finally { Object.assign(S, keep); }
+  }
+  const newEvent = (preset = {}, onDone) => editor(null, preset.start || defaultStart(), async () => { await load(true); badge(); if (onDone) onDone(); }, preset);
+  const openEvent = (ev, onDone) => detail(ev, null, async () => { await load(true); badge(); if (onDone) onDone(); });
+
+  window.YBLCalendar = { todayCard, teamCard, badge, expand, snapshot, newEvent, openEvent, roomLink, nameOf, personColor };
   window.YBLAdminViews = Object.assign(window.YBLAdminViews || {}, { calendar: ["Calendar", view, "Your schedule, the team's availability and invitations"] });
 })();
