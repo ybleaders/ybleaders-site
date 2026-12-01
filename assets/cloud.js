@@ -511,6 +511,12 @@
       if (error) throw new Error(/bucket not found/i.test(error.message) ? "File storage isn't set up yet (run supabase/migrations/2026-11-27-media.sql)." : /exceeded|too large|payload/i.test(error.message) ? `${name} is too large for the current plan.` : friendly(error));
       return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
     },
+    // Public share kit (Marketing → Social & print) by its link token; only kits switched to "Anyone with the link".
+    async getKit(token) {
+      const { data, error } = await sb.rpc("ybl_get_kit", { p_token: token });
+      if (error) throw fail(error);
+      return data;
+    },
     // Public unsubscribe link from marketing emails. Returns the masked email or null.
     async unsubscribe(token, resubscribe = false) {
       const { data, error } = await sb.rpc("ybl_unsubscribe", { p_token: token, p_resubscribe: !!resubscribe });

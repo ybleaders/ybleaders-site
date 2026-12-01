@@ -215,7 +215,33 @@
       return `<p ${P}>${inline(lines.join("<br>"), accent)}</p>`;
     }).join("");
   }
+  // "Simple letter": a plain, personal-looking email (small logo, text, signature). Used by Write an email.
+  function letterHTML(camp, set) {
+    const c = camp.content || {};
+    const accent = (THEMES[c.theme] || THEMES.red)[0];
+    const F = "font-family:Barlow,Helvetica,Arial,sans-serif";
+    const cta = c.cta && c.cta.text && okUrl(c.cta.url) ? `<tr><td style="padding:4px 36px 22px"><a href="${e(c.cta.url)}" style="display:inline-block;background:${accent};color:#ffffff;${F};font-weight:800;font-size:16px;text-decoration:none;padding:13px 28px;border-radius:999px">${e(c.cta.text)} &rarr;</a></td></tr>` : "";
+    const sign = String(c.signoff || "").trim();
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${e(camp.subject || "")}</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700;800&display=swap" rel="stylesheet"></head>
+<body style="margin:0;padding:0;background:#f4f2ee">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(camp.preheader || "")}&#8203;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2ee"><tr><td align="center" style="padding:24px 12px">
+<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;border:1px solid #e7e3db">
+ <tr><td style="padding:22px 36px 0"><a href="${SITE}"><img src="${GT}logo-ybl.png" width="40" height="40" alt="Young Born Leaders" style="display:block;border:0"></a></td></tr>
+ ${c.hero ? `<tr><td style="padding:18px 36px 0"><img src="${e(c.hero)}" width="528" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:10px"></td></tr>` : ""}
+ ${c.headline ? `<tr><td style="padding:20px 36px 0;${F};font-weight:800;font-size:24px;line-height:1.2;color:#0d0d0d">${e(c.headline)}</td></tr>` : ""}
+ <tr><td style="padding:20px 36px 4px">${md(c.body, accent)}</td></tr>
+ ${cta}
+ ${sign ? `<tr><td style="padding:0 36px 26px;${F};font-size:16px;line-height:1.5;color:#2b2b2b">${e(sign).split("\n").map((l, i) => (i === 0 ? `<b>${l}</b>` : `<span style="color:#6b6b66">${l}</span>`)).join("<br>")}</td></tr>` : ""}
+ <tr><td style="padding:16px 36px 22px;border-top:1px solid #efece6;${F};font-size:12px;line-height:1.6;color:#8a8a86">Young Born Leaders · <a href="${SITE}" style="color:#8a8a86">ybleaders.org</a>${set.address ? " · " + e(set.address) : ""}<br>Don't want emails like this? <a href="{{unsubscribe}}" style="color:#8a8a86;text-decoration:underline">Unsubscribe</a></td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>`;
+  }
   function emailHTML(camp, set) {
+    if ((camp.content || {}).style === "letter") return letterHTML(camp, set);
     const c = camp.content || {};
     const accent = (THEMES[c.theme] || THEMES.red)[0];
     const F = "font-family:Barlow,Helvetica,Arial,sans-serif";
@@ -316,16 +342,31 @@
     view().innerHTML = `<div class="panel empty"><h3>Couldn't load Marketing</h3><p class="muted">${e((x && x.message) || String(x))}</p></div>`;
   }
 
+  const SECTION = "ybl-mkt-section";
   async function marketing(params, path) {
     stopPoll();
+    const S = window.YBLStudio;
+    if (path && path[0] === "design" && path[1] && S) return S.editor(path[1]);
+    if (path && path[0] === "kit" && path[1] && S) return S.kitEditor(path[1]);
     if (path && path[0]) return editor(path[0]);
-    const tab = params.get("tab") || "campaigns";
-    view().innerHTML = `<div class="mk-head"><div class="fin-tabs">${[["campaigns", "Campaigns"], ["audience", "Audience"], ["settings", "Settings"]].map(([k, l]) => `<a class="${k === tab ? "on" : ""}" href="#marketing?tab=${k}">${l}</a>`).join("")}</div>
-      <button class="btn btn-red" id="mk-new">+ New campaign</button></div>
-      ${YBL.CLOUD ? "" : '<div class="ws-banner"><span>Preview build: campaigns and contacts are saved in this browser only and <b>no emails are sent</b>.</span></div>'}
+    let tab = params.get("tab");
+    if (!tab) { let last = ""; try { last = localStorage.getItem(SECTION) || ""; } catch (x) { /* ignore */ } tab = last === "social" && S ? "designs" : "campaigns"; }
+    const social = ["designs", "kits"].includes(tab) && !!S;
+    try { localStorage.setItem(SECTION, social ? "social" : "email"); } catch (x) { /* ignore */ }
+    const tabs = social ? [["designs", "Designs &amp; templates"], ["kits", "Share kits"]] : [["campaigns", "Campaigns"], ["audience", "Audience"], ["settings", "Settings"]];
+    view().innerHTML = `<div class="mk-sections">
+        <a class="${social ? "" : "on"}" href="#marketing?tab=campaigns"><span>✉</span><div><b>Email</b><small>Campaigns, custom emails, mailing list</small></div></a>
+        ${S ? `<a class="${social ? "on" : ""}" href="#marketing?tab=designs"><span>📣</span><div><b>Social &amp; print</b><small>Posts, stories, flyers, share kits</small></div></a>` : ""}
+      </div>
+      <div class="mk-head"><div class="fin-tabs">${tabs.map(([k, l]) => `<a class="${k === tab ? "on" : ""}" href="#marketing?tab=${k}">${l}</a>`).join("")}</div>
+      ${social ? "" : '<div class="mk-head-r"><button class="btn btn-quiet" id="mk-write">✍ Write an email</button><button class="btn btn-red" id="mk-new">+ New campaign</button></div>'}</div>
+      ${YBL.CLOUD ? "" : `<div class="ws-banner"><span>Preview build: ${social ? "designs and kits are" : "campaigns and contacts are"} saved in this browser only${social ? "" : " and <b>no emails are sent</b>"}.</span></div>`}
       <div id="mk"><div class="panel empty">Loading…</div></div>`;
-    $("#mk-new").onclick = () => newCampaign();
+    if ($("#mk-new")) $("#mk-new").onclick = () => newCampaign();
+    if ($("#mk-write")) $("#mk-write").onclick = () => writeEmail();
     try {
+      if (tab === "designs" && S) return await S.designsTab($("#mk"));
+      if (tab === "kits" && S) return await S.kitsTab($("#mk"));
       if (tab === "audience") return await audienceTab();
       if (tab === "settings") return await settingsTab();
       return await campaignsTab();
@@ -416,6 +457,7 @@
             <label class="field"><span>Preview text <small class="muted">(the grey line after the subject)</small></span><input class="input" id="f-pre" maxlength="150" value="${e(camp.preheader)}" placeholder="One sentence that makes people open it"></label>
           </section>
           <section class="mk-sec"><h4><i>2</i>Header</h4>
+            <div class="field"><span>Look</span><div class="seg-tabs" id="f-style"><a href="#" data-style="branded">YBL branded</a><a href="#" data-style="letter">Simple letter</a></div></div>
             <div class="mk-hero" id="mk-hero"></div>
             <div class="g2 grid" style="gap:12px">
               <label class="field"><span>Top-bar label</span><input class="input" id="f-kicker" maxlength="40" value="${e(c.kicker || "")}" placeholder="#GivingTuesday · Dec 1"></label>
@@ -498,6 +540,9 @@
     bind("#f-pre", (v) => (camp.preheader = v));
     bind("#f-kicker", (v) => (c.kicker = v));
     bind("#f-head", (v) => (c.headline = v));
+    const styleTabs = () => $$("#f-style a").forEach((a) => a.classList.toggle("on", (c.style || "branded") === a.dataset.style));
+    $$("#f-style a").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); c.style = a.dataset.style; styleTabs(); changed(); }));
+    styleTabs();
     bind("#f-body", (v) => (c.body = v));
     bind("#f-cta", (v) => (c.cta.text = v));
     bind("#f-url", (v) => (c.cta.url = v.trim()));
@@ -606,6 +651,7 @@
         </div>
         <div class="mk-people">
           <div class="mk-people-bar"><input class="input" id="rv-q" placeholder="Search anyone by name or email to add or remove them"><span id="rv-bulk"></span></div>
+          <div class="mk-addrow"><input class="input" id="rv-add" placeholder="Not on the list? Type or paste email addresses (as many as you like)"><button type="button" class="btn btn-sm btn-quiet" id="rv-addb">＋ Add</button></div>
           <div class="mk-people-list" id="rv-list"></div>
         </div>
         <div class="mk-count" id="rv-count"></div>
@@ -691,6 +737,20 @@
     $("#rv-q", el).oninput = (ev) => { clearTimeout(qt); qt = setTimeout(() => { q = ev.target.value; drawList(); }, 150); };
     $$("#rv-when a", el).forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); when_ = a.dataset.m; draw(); }));
     $("#rv-at", el).oninput = draw;
+    const addTyped = async () => {
+      const inp = $("#rv-add", el), found = parseEmails(inp.value);
+      if (!found.length) return toast("Type at least one full email address.");
+      const have = new Map(contacts.map((x) => [x.email, x]));
+      const fresh = found.filter((em) => !have.has(em)).map((em) => ({ email: em, first_name: guessFirst(em), last_name: "", tags: ["custom"], source: "manual", signed_up_at: new Date().toISOString() }));
+      try { if (fresh.length) await api.upsertContacts(fresh); } catch (x) { return toast("Couldn't add: " + x.message); }
+      fresh.forEach((r) => { const row = { created_at: new Date().toISOString(), unsubscribed_at: null, programs: [], ...r }; contacts.push(row); subs.push(row); });
+      const blocked = found.filter((em) => (have.get(em) || {}).unsubscribed_at);
+      found.filter((em) => !blocked.includes(em)).forEach((em) => { aud.skip = aud.skip.filter((v) => v !== em); if (!aud.include.includes(em)) aud.include.push(em); });
+      inp.value = ""; draw();
+      toast(`${found.length - blocked.length} added${blocked.length ? ` · ${blocked.length} unsubscribed earlier and won't be emailed` : ""}`);
+    };
+    $("#rv-addb", el).onclick = addTyped;
+    $("#rv-add", el).onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); addTyped(); } };
     $("#rv-send", el).onclick = async () => {
       const btn = $("#rv-send", el);
       if (when_ === "later") {
@@ -955,8 +1015,136 @@
     return rows.filter((x) => x.some((v) => String(v).trim()));
   }
 
+  /* ---------- Write an email: type any addresses, plain or branded, send ---------- */
+  const EMAIL_RX = /[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+  const parseEmails = (t) => [...new Set((String(t || "").match(EMAIL_RX) || []).map((x) => x.toLowerCase()))];
+  function guessFirst(em) {
+    const t = (YBL.team ? YBL.team() : []).find((x) => String(x.email || "").toLowerCase() === em);
+    if (t && t.name) return t.name.split(" ")[0];
+    return "";
+  }
+  async function writeEmail(pre = {}) {
+    let set, contacts;
+    try { [set, contacts] = await Promise.all([state.settings || api.settings(), state.contacts || api.contacts()]); } catch (x) { return toast(x.message === "NOT_READY" ? "Run the marketing database step first." : x.message); }
+    state.settings = set; state.contacts = contacts;
+    const team = (YBL.team ? YBL.team() : []).map((t) => ({ email: String(t.email || "").toLowerCase(), name: t.name || "", title: t.title || "" }));
+    const people = new Map();
+    team.forEach((t) => people.set(t.email, { email: t.email, name: t.name, team: true }));
+    contacts.forEach((c) => { const n = `${c.first_name || ""} ${c.last_name || ""}`.trim(); const o = people.get(c.email); people.set(c.email, { email: c.email, name: n || (o && o.name) || "", unsub: !!c.unsubscribed_at, team: o && o.team }); });
+    const me = team.find((t) => t.email === myEmail()) || {};
+    const acct = YBL.currentAccount() || {};
+    const sign = [me.name || `${acct.first || ""} ${acct.last || ""}`.trim(), me.title, "Young Born Leaders"].filter(Boolean).join("\n");
+    const st = { to: [...(pre.to || [])], subject: pre.subject || "", body: pre.body || "Hi {{first|there}},\n\n", style: "letter", cta: { text: "", url: "" }, sign, id: uid() };
+    const m = mkModal("Write an email", `<div class="mk-write">
+      <div class="mk-w-form">
+        <div class="field mk-to"><span>To</span><div class="mk-tobox" id="w-box"><span id="w-chips"></span><input id="w-to" placeholder="Type an email or a name, then Enter" autocomplete="off"></div><div class="mk-sug" id="w-sug" hidden></div>
+          <div class="hint">Paste a whole list (commas, spaces or new lines all work). People on your mailing list and the team show up as you type.</div></div>
+        <label class="field"><span>Subject</span><input class="input" id="w-subj" maxlength="140" value="${e(st.subject)}" placeholder="What it's about"></label>
+        <label class="field"><span>Message</span><textarea class="input" id="w-body" rows="11">${e(st.body)}</textarea>
+          <div class="hint"><b>**bold**</b>, <i>*italic*</i>, [link text](https://…), "- " for a list. <b>{{first|there}}</b> = their first name.</div></label>
+        <div class="field"><span>Look</span><div class="seg-tabs" id="w-style"><a href="#" data-s="letter">Simple letter</a><a href="#" data-s="branded">YBL branded</a></div></div>
+        <details class="mk-w-more"><summary>Add a button</summary><div class="g2 grid" style="gap:10px;margin-top:8px"><input class="input" id="w-ctat" placeholder="Button text, e.g. RSVP"><input class="input" id="w-ctau" placeholder="https://…"></div></details>
+        <label class="field"><span>Signature</span><textarea class="input" id="w-sign" rows="3">${e(st.sign)}</textarea></label>
+      </div>
+      <div class="mk-w-prev"><div class="mk-inbox"><div class="mk-av">YBL</div><div><b>${e(set.from_name)}</b><span id="w-ps"></span></div></div><div class="mk-frame phone" id="w-frame"><iframe id="w-ifr" title="Preview"></iframe></div></div>
+    </div>
+    <div class="mk-rv-foot"><span class="muted" id="w-stat"></span><button class="btn btn-quiet" id="w-full">Open in full editor</button><button class="btn btn-quiet" id="w-test">Send me a test</button><button class="btn btn-red" id="w-send">Send</button></div>`, { wide: true });
+    const el = m.el, ifr = $("#w-ifr", el);
+    const camp = () => ({ id: st.id, name: `Email: ${st.subject || "untitled"}`, subject: st.subject, preheader: String(st.body).replace(/\{\{[^}]*\}\}/g, "").replace(/[*_#>\[\]()-]/g, "").replace(/^\s*Hi\s*,?/i, "").replace(/\s+/g, " ").trim().slice(0, 110),
+      content: { style: st.style, kicker: "Young Born Leaders", hero: "", headline: "", theme: "red", qr: false, signoff: st.sign, cta: st.cta, body: st.body }, audience: normAud({ mode: "pick", include: st.to }) });
+    const chips = () => {
+      $("#w-chips", el).innerHTML = st.to.map((em) => { const p = people.get(em) || {}; return `<span class="mk-tochip ${p.unsub ? "bad" : ""}" title="${e(em)}${p.unsub ? " · unsubscribed: won't get it" : ""}">${e(p.name || em)}<button type="button" data-x="${e(em)}" aria-label="Remove">×</button></span>`; }).join("");
+      $$("[data-x]", el).forEach((b) => (b.onclick = () => { st.to = st.to.filter((x) => x !== b.dataset.x); chips(); paint(); }));
+    };
+    const addTo = (list) => { list.forEach((em) => { if (!st.to.includes(em)) st.to.push(em); }); chips(); paint(); };
+    const sug = () => {
+      const q = $("#w-to", el).value.trim().toLowerCase(), box = $("#w-sug", el);
+      if (q.length < 2) { box.hidden = true; return; }
+      const hits = [...people.values()].filter((p) => !st.to.includes(p.email) && `${p.name} ${p.email}`.toLowerCase().includes(q)).slice(0, 7);
+      box.hidden = !hits.length;
+      box.innerHTML = hits.map((p) => `<button type="button" data-em="${e(p.email)}"><b>${e(p.name || p.email)}</b> <small>${e(p.email)}${p.team ? " · YBL team" : ""}${p.unsub ? " · unsubscribed" : ""}</small></button>`).join("");
+      $$("[data-em]", box).forEach((b) => (b.onmousedown = (ev) => { ev.preventDefault(); addTo([b.dataset.em]); $("#w-to", el).value = ""; box.hidden = true; }));
+    };
+    const toInput = $("#w-to", el);
+    toInput.oninput = () => { const v = toInput.value; if (/[,;\s]$/.test(v) && parseEmails(v).length) { addTo(parseEmails(v)); toInput.value = ""; } sug(); };
+    toInput.onpaste = () => setTimeout(() => { const f = parseEmails(toInput.value); if (f.length) { addTo(f); toInput.value = ""; } }, 0);
+    toInput.onkeydown = (ev) => {
+      if (ev.key === "Enter" || ev.key === "Tab") { const f = parseEmails(toInput.value); const first = $("#w-sug [data-em]", el); if (f.length) { ev.preventDefault(); addTo(f); toInput.value = ""; } else if (first && ev.key === "Enter") { ev.preventDefault(); addTo([first.dataset.em]); toInput.value = ""; } $("#w-sug", el).hidden = true; }
+      if (ev.key === "Backspace" && !toInput.value && st.to.length) { st.to.pop(); chips(); paint(); }
+    };
+    toInput.onblur = () => setTimeout(() => { const f = parseEmails(toInput.value); if (f.length) { addTo(f); toInput.value = ""; } $("#w-sug", el).hidden = true; }, 150);
+    $("#w-box", el).onclick = () => toInput.focus();
+    const paint = () => {
+      $$("#w-style a", el).forEach((a) => a.classList.toggle("on", a.dataset.s === st.style));
+      $("#w-ps", el).textContent = st.subject || "(no subject)";
+      ifr.srcdoc = previewHTML(emailHTML(camp(), set));
+      const ok = st.to.filter((em) => !(people.get(em) || {}).unsub);
+      $("#w-send", el).textContent = ok.length ? `Send to ${ok.length} ${ok.length === 1 ? "person" : "people"} ➤` : "Send";
+      $("#w-send", el).classList.remove("arm"); $("#w-send", el)._armed = false;
+      const bad = st.to.length - ok.length;
+      $("#w-stat", el).textContent = bad ? `${bad} unsubscribed earlier and won't get it.` : "";
+    };
+    ifr.onload = () => sizeFrame(ifr);
+    $("#w-subj", el).oninput = (ev) => { st.subject = ev.target.value; paint(); };
+    $("#w-body", el).oninput = (ev) => { st.body = ev.target.value; clearTimeout(st._t); st._t = setTimeout(paint, 250); };
+    $("#w-sign", el).oninput = (ev) => { st.sign = ev.target.value; clearTimeout(st._t); st._t = setTimeout(paint, 250); };
+    $("#w-ctat", el).oninput = (ev) => { st.cta.text = ev.target.value; paint(); };
+    $("#w-ctau", el).oninput = (ev) => { st.cta.url = ev.target.value.trim(); paint(); };
+    $$("#w-style a", el).forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); st.style = a.dataset.s; paint(); }));
+    const ensureContacts = async () => {
+      const fresh = st.to.filter((em) => !contacts.some((c) => c.email === em)).map((em) => ({ email: em, first_name: guessFirst(em), last_name: "", tags: ["custom"], source: "manual", signed_up_at: new Date().toISOString() }));
+      if (fresh.length) { await api.upsertContacts(fresh); fresh.forEach((r) => contacts.push({ created_at: new Date().toISOString(), unsubscribed_at: null, programs: [], ...r })); }
+    };
+    const saveAs = async (status) => { const c = camp(); c.html = emailHTML(c, set); c.status = status; await api.save(c); return c; };
+    const check = () => {
+      if (!st.to.length) return "Add at least one email address.";
+      if (!st.subject.trim()) return "Add a subject.";
+      if (!st.body.replace(/Hi \{\{first[^}]*\}\},?/i, "").trim()) return "Write a message.";
+      if (st.cta.text && !okUrl(st.cta.url)) return "The button needs a full link (https://…).";
+      return "";
+    };
+    $("#w-test", el).onclick = async () => {
+      const b = $("#w-test", el);
+      if (!st.subject.trim()) return toast("Add a subject first.");
+      b.disabled = true; b.textContent = "Sending…";
+      try { await saveAs("draft"); const r = await api.test(st.id, myEmail()); toast(r === "preview" ? "Preview build: no email sent." : r === "sent" ? `Test sent to ${myEmail()}` : "Test: " + r); } catch (x) { toast("Couldn't send the test: " + x.message); }
+      b.disabled = false; b.textContent = "Send me a test";
+    };
+    $("#w-full", el).onclick = async () => { try { await ensureContacts(); await saveAs("draft"); m.close(); location.hash = "#marketing/" + st.id; } catch (x) { toast(x.message); } };
+    $("#w-send", el).onclick = async () => {
+      const b = $("#w-send", el), bad = check();
+      if (bad) return toast(bad);
+      if (!st.to.some((em) => !(people.get(em) || {}).unsub)) return toast("Everyone you added has unsubscribed.");
+      if (!b._armed) { b._armed = true; b.classList.add("arm"); b.textContent = "Click again to send"; return; }
+      b.disabled = true; b.textContent = "Sending…";
+      try {
+        await ensureContacts();
+        await saveAs("queued");
+        m.close();
+        toast(YBL.CLOUD ? "Sending now." : "Preview build: marked as sent (no emails go out).");
+        location.hash = "#marketing/" + st.id;
+      } catch (x) { b.disabled = false; paint(); toast("Couldn't send: " + x.message); }
+    };
+    chips(); paint();
+    setTimeout(() => (st.to.length ? $("#w-subj", el) : toInput).focus(), 60);
+  }
+
+  // From a share kit (Social & print): new campaign draft with the kit's image + caption
+  async function fromKit({ name, hero, body, link }) {
+    try {
+      const set = state.settings || (state.settings = await api.settings());
+      const text = String(body || "").replace(/#\w+/g, "").trim();
+      const c = { id: uid(), name: `${name} (email)`, subject: name, preheader: text.split(/[.!?\n]/)[0].slice(0, 110), status: "draft", audience: normAud({ mode: "all" }),
+        content: { style: "branded", kicker: "Young Born Leaders", hero: hero || "", headline: name, theme: "red", qr: false, signoff: set.signoff, cta: { text: link ? "Learn more" : "", url: link || "" }, body: "Hi {{first}},\n\n" + text } };
+      c.html = emailHTML(c, set);
+      await api.save(c);
+      location.hash = "#marketing/" + c.id;
+      toast("Email draft made from the kit. Check it, then Review & send.");
+    } catch (x) { toast("Couldn't make the email: " + x.message); }
+  }
+
   window.YBLAdminViews = Object.assign(window.YBLAdminViews || {}, {
-    marketing: ["Marketing", marketing, "Email campaigns and your mailing list"],
+    marketing: ["Marketing", marketing, "Email campaigns, social posts, flyers and share kits"],
   });
-  window.YBLMarketing = { emailHTML, TEMPLATES };
+  window.YBLMarketing = { emailHTML, TEMPLATES, api, writeEmail, fromKit };
 })();

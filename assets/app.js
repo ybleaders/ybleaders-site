@@ -8,7 +8,7 @@
   /* ---------------- Routing ---------------- */
   // basePage: the content page currently rendered (program details open on top of it). null on app screens.
   let basePage = null;
-  const APP_SCREENS = ["account", "register", "done", "dashboard", "sign", "forgot-password", "settings", "join", "unsubscribe"];
+  const APP_SCREENS = ["account", "register", "done", "dashboard", "sign", "forgot-password", "settings", "join", "unsubscribe", "kit"];
   // Menu: [route, label]; labels come from Admin → Website → Menu names
   const NAVK = ["about", "programs", "family-services", "events", "resources", "get-involved"];
   const navList = () => NAVK.map((k) => [k, YBL.navLabel(k)]);
@@ -68,6 +68,7 @@
       if (key === "settings") return accountSettings();
       if (key === "join") return joinInvite(params);
       if (key === "unsubscribe") return unsubscribePage(params);
+      if (key === "kit") return kitPage(params);
     }
     renderPage(key, params);
   }
@@ -1502,6 +1503,59 @@
       ? card(`<h2>You're back on the list 🎉</h2><p class="muted">${e(who)} will get YBL news and updates again.</p><a class="btn btn-red" href="/">Visit ybleaders.org</a>`)
       : card(`<h2>You're unsubscribed</h2><p class="muted">${e(who)} won't get YBL marketing emails anymore. Emails about your own registrations (like waivers) still come through.</p><button class="btn btn-quiet" id="u-back">Oops, resubscribe me</button>`);
     if ($("#u-back")) $("#u-back").onclick = () => unsubscribePage(params, true);
+  }
+
+  // Public share kit from Marketing → Social & print: /kit?t=<token> (only kits switched to "Anyone with the link")
+  async function kitPage(params) {
+    const t = params.get("t") || "";
+    document.title = "Share kit · Young Born Leaders";
+    main.innerHTML = `<section class="wrap kit-pg-load"><p class="muted">Loading the share kit…</p></section>`;
+    const localKit = (tok) => { try { const k = ((JSON.parse(localStorage.getItem("ybl-studio-preview")) || {}).kits || []).find((x) => x.token === tok && x.shared); return k ? { name: k.name, data: k.data } : null; } catch (x) { return null; } };
+    let k = null;
+    try { k = /^[A-Za-z0-9]{8,64}$/.test(t) ? (YBL.getKit ? await YBL.getKit(t) : localKit(t)) : null; } catch (x) { k = null; }
+    if (!k) {
+      main.innerHTML = `<section class="auth-mini wrap"><div class="card pad auth-mini-card" style="text-align:center"><img src="assets/logo-ybl.png" alt="" style="width:84px;margin:0 auto 10px;display:block"><h2>This share kit isn't available</h2><p class="muted">The link may be incomplete, or the YBL team turned sharing off. Ask whoever sent it for a fresh link.</p><a class="btn btn-red" href="/">Visit ybleaders.org</a></div></section>`;
+      return;
+    }
+    const D = k.data || {}, items = D.items || [];
+    const PL = [["instagram", "Instagram"], ["facebook", "Facebook"], ["linkedin", "LinkedIn"], ["x", "X"], ["tiktok", "TikTok"]];
+    const cap = (p) => {
+      let c = String(((D.captions || {})[p] || "").trim() || D.caption || "").trim();
+      if (D.link) c += (p === "instagram" || p === "tiktok") ? (c ? "\n\n" : "") + "🔗 Link in bio" : (c ? "\n\n" : "") + D.link;
+      if (D.hashtags) c += (c ? "\n\n" : "") + String(D.hashtags).trim();
+      return c;
+    };
+    const size = (it) => it.size || String(it.label || "").split(" · ").pop() || "Image";
+    const canShare = !!(navigator.canShare && navigator.share);
+    let plat = "instagram";
+    document.title = `${k.name} · Share kit · Young Born Leaders`;
+    main.innerHTML = `<section class="kit-pg-hero"><div class="wrap"><img src="assets/logo-ybl.png" alt="" class="kit-pg-logo"><span class="kicker">Share kit</span><h1>${e(k.name)}</h1>${D.intro ? `<p>${e(D.intro)}</p>` : ""}
+        <div class="kit-pg-steps"><span><b>1</b> Save an image</span><span><b>2</b> Copy the caption</span><span><b>3</b> Post &amp; tag @ybl.league</span></div></div></section>
+      <section class="wrap kit-pg-body">
+        <div class="kit-pg-imgs">${items.length ? items.map((it, i) => `<figure class="kit-pg-item"><img src="${e(it.url)}" alt="${e(it.label || "")}" loading="lazy"><figcaption><div><b>${e(size(it))}</b><small>${e(it.w || "")}×${e(it.h || "")}</small></div><span><button class="btn btn-sm btn-red" data-dl="${i}">Save</button>${canShare ? `<button class="btn btn-sm btn-quiet" data-sh="${i}">Share</button>` : ""}</span></figcaption></figure>`).join("") : '<p class="muted">The images are on their way. Check back soon.</p>'}</div>
+        <aside class="kit-pg-cap"><div class="card pad"><h3>Caption</h3><div class="kit-pg-tabs" id="kc-tabs">${PL.map(([p, l]) => `<button type="button" data-p="${p}">${l}</button>`).join("")}</div>
+          <pre id="kc-text"></pre><button class="btn btn-red" id="kc-copy" style="width:100%">Copy caption</button>
+          ${D.link ? `<p class="kit-pg-link">Link: <a href="${e(D.link)}" target="_blank" rel="noopener">${e(D.link.replace(/^https?:\/\//, ""))}</a> <button type="button" class="kit-pg-mini" id="kc-link">Copy</button></p>` : ""}
+          <p class="muted kit-pg-thanks">Tag <b>@ybl.league</b> so we can share it too. Thank you for spreading the word ❤️</p></div></aside>
+      </section>`;
+    const draw = () => { $$("#kc-tabs [data-p]").forEach((b) => b.classList.toggle("on", b.dataset.p === plat)); $("#kc-text").textContent = cap(plat) || "No caption yet."; };
+    $$("#kc-tabs [data-p]").forEach((b) => (b.onclick = () => { plat = b.dataset.p; draw(); }));
+    const copy = (txt, msg) => (navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => toast(msg)) : toast("Select the text and copy it."));
+    $("#kc-copy").onclick = () => copy(cap(plat), "Caption copied. Paste it in your post!");
+    if ($("#kc-link")) $("#kc-link").onclick = () => copy(D.link, "Link copied");
+    const file = async (it) => { const r = await fetch(it.url); const b = await r.blob(); const ext = /png/.test(b.type) ? "png" : "jpg"; return new File([b], `YBL - ${String(k.name).replace(/[\\/:*?"<>|]+/g, "-")} - ${size(it)}.${ext}`, { type: b.type }); };
+    $$("[data-dl]").forEach((b) => (b.onclick = async () => {
+      const it = items[Number(b.dataset.dl)]; b.disabled = true;
+      try { const f = await file(it); const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 1500); }
+      catch (x) { window.open(it.url, "_blank"); }
+      b.disabled = false;
+    }));
+    $$("[data-sh]").forEach((b) => (b.onclick = async () => {
+      const it = items[Number(b.dataset.sh)];
+      try { const f = await file(it); const data = { files: [f], text: cap(plat) }; if (navigator.canShare(data)) await navigator.share(data); else await navigator.share({ url: it.url, text: cap(plat) }); copy(cap(plat), "Caption copied too, in case you need it"); }
+      catch (x) { if (x && x.name !== "AbortError") toast("Sharing isn't available here. Use Save instead."); }
+    }));
+    draw();
   }
 
   async function joinInvite(params) {
