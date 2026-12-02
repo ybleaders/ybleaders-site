@@ -488,7 +488,7 @@
     categoryLabel: (c) => (c === "Leading Families" || c === "Family Services" ? api.navLabel("family-services") : c),
     statValue(x) {
       const R = state.registrations.filter((r) => r.status !== "Inactive" && !r.sample);
-      const live = { youth: () => R.filter((r) => r.type !== "adult").length, families: () => new Set(R.map((r) => r.unitId)).size, programs: () => state.programs.length, events: () => state.events.length };
+      const live = { youth: () => R.filter((r) => r.type !== "adult").length, families: () => new Set(R.map((r) => r.unitId)).size, programs: () => state.programs.filter((p) => !p.archived).length, events: () => state.events.length };
       return x.auto && live[x.auto] ? live[x.auto]().toLocaleString("en-US") + (x.auto === "programs" ? "" : "+") : x.n;
     },
     saveSite(site) { const prev = state.site; state.site = site; if (save()) return true; state.site = prev; save(); return false; },

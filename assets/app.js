@@ -467,10 +467,6 @@
   }
 
   function home() {
-    // Public numbers count real registrations only (sample/demo records are excluded)
-    const regs = YBL.registrations().filter((r) => r.status !== "Inactive" && !r.sample);
-    const families = new Set(regs.map((r) => r.unitId)).size;
-    const youthCount = regs.filter((r) => !YBL.isAdult(r)).length;
     const acct = YBL.currentAccount();
     const famEvents = YBL.upcomingEvents().filter((ev) => ev.open || ev.programs.includes("all")).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     main.innerHTML = `${window.YBLSite ? window.YBLSite.campaignBand() : ""}
@@ -485,12 +481,6 @@
             <p class="lead">Leadership, academics and athletics for Pittsburgh youth, plus support for their families.</p>
             <div class="cta"><a class="btn btn-red" href="/account">Register now</a><a class="btn btn-green" href="/account?for=adult">Parents: family services</a></div>
             <p class="cta-note">Parents register their kids. Young leaders 13+ can sign up themselves.</p>
-            <div class="hero-stats">
-              ${youthCount ? `<div><b>${youthCount}+</b><span>Young leaders</span></div>` : ""}
-              ${families ? `<div><b>${families}</b><span>Families</span></div>` : ""}
-              <div><b>${YBL.programs().length}</b><span>Programs</span></div>
-              <div><b>2018</b><span>Founded</span></div>
-            </div>
           </div>
           <div class="showcase" aria-roledescription="carousel" aria-label="Moments from Young Born Leaders">
             <div class="frame">
