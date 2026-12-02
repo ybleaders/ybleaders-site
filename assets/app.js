@@ -511,7 +511,7 @@
           <div class="mini-values">${(window.YBLSite ? YBLSite.VALUES : []).map((v) => `<div><i>${v.icon}</i><b>${v.t}</b></div>`).join("")}</div>
           <div class="cta" style="margin-top:20px"><a class="btn" href="/about">Our story</a><a class="btn btn-quiet" href="/programs">All programs</a></div>
         </div>
-        <div class="photo-mosaic"><img class="pm-tall" src="assets/photos/home-graduation.jpg" alt="A YBL graduate in her cap and gown with Dadiri Lugundi" style="object-position:center 30%" loading="lazy"><img src="assets/photos/home-college-visit.jpg" alt="YBL youth on a college visit at Carlow University" style="object-position:center 50%" loading="lazy"><img src="assets/photos/home-panel.jpg" alt="YBL at a community leadership event with fellow speakers" style="object-position:center 45%" loading="lazy"></div>
+        <div class="photo-mosaic"><img class="pm-tall" src="assets/photos/home-community-tent.jpg" alt="Young Bantu Leaders youth at their community table in Northview Heights" style="object-position:68% 40%" loading="lazy"><img src="assets/photos/home-ybl-day.jpg" alt="YBL Day: youth and families gathered at the open field" style="object-position:center 55%" loading="lazy"><img src="assets/photos/home-allegheny-presenters.jpg" alt="YBL youth after presenting at Allegheny College" style="object-position:center 35%" loading="lazy"></div>
       </section>
 
       <section class="section wrap" id="programs">
