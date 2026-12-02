@@ -511,7 +511,7 @@
           <div class="mini-values">${(window.YBLSite ? YBLSite.VALUES : []).map((v) => `<div><i>${v.icon}</i><b>${v.t}</b></div>`).join("")}</div>
           <div class="cta" style="margin-top:20px"><a class="btn" href="/about">Our story</a><a class="btn btn-quiet" href="/programs">All programs</a></div>
         </div>
-        <div class="photo-stack"><img src="assets/photos/ybl-group-tees.jpg" alt="YBL members in matching YBL shirts" style="object-position:center 45%"><img src="assets/photos/carlow-visit.jpg" alt="YBL members on a college visit" style="object-position:center 40%"></div>
+        <div class="photo-mosaic"><img class="pm-tall" src="assets/photos/home-graduation.jpg" alt="A YBL graduate in her cap and gown with Dadiri Lugundi" style="object-position:center 30%" loading="lazy"><img src="assets/photos/home-speaking.jpg" alt="Dadiri Lugundi speaking at the World Affairs Council of Pittsburgh" style="object-position:20% 40%" loading="lazy"><img src="assets/photos/home-panel.jpg" alt="Dadiri Lugundi with fellow speakers at a community leadership event" style="object-position:center 45%" loading="lazy"></div>
       </section>
 
       <section class="section wrap" id="programs">
