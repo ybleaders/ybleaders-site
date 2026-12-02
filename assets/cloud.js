@@ -193,7 +193,31 @@
     diff("inbox", "inbox", S().inbox.map(inboxRow));
     if (wsOK) { diff("collections", "collections", colRows()); diff("records", "records", S().records.map(recRow)); }
     const siteJ = J(S().site);
-    if (siteJ !== snap.site) jobs.push(sb.from("site_content").upsert({ id: 1, data: S().site, updated_at: stamp }).then(({ error }) => { if (error) return saveFail(error); snap.site = siteJ; }));
+    // Website content is one shared document. A tab only writes the sections (team, campaign, contact…) it changed
+    // since it loaded, on top of the latest saved copy, so an older tab can't put back old photos or remove the campaign.
+    if (siteJ !== snap.site) jobs.push((async () => {
+      const base = snap.site ? JSON.parse(snap.site) : null, mine = JSON.parse(siteJ);
+      const cur = await sb.from("site_content").select("data").eq("id", 1).maybeSingle();
+      if (cur.error) return saveFail(cur.error);
+      const server = (cur.data && cur.data.data) || null;
+      let merged = mine;
+      if (base && server) {
+        merged = { ...server };
+        for (const k of new Set([...Object.keys(base), ...Object.keys(mine)])) {
+          if (J(mine[k]) === J(base[k])) continue;
+          if (mine[k] === undefined) delete merged[k]; else merged[k] = mine[k];
+        }
+      }
+      const { error } = await sb.from("site_content").upsert({ id: 1, data: merged, updated_at: stamp });
+      if (error) return saveFail(error);
+      // Bring this tab up to date with what others saved (sections not edited here meanwhile).
+      const live = S().site;
+      for (const k of new Set([...Object.keys(merged), ...Object.keys(live)])) {
+        if (J(live[k]) !== J(mine[k])) continue;
+        if (merged[k] === undefined) delete live[k]; else live[k] = merged[k];
+      }
+      snap.site = J(merged);
+    })());
     await Promise.all(jobs);
   }
 
