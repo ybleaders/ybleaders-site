@@ -466,3 +466,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .chip input:focus-
 .kit-pg-mini { border: 1px solid var(--line); background: #fff; border-radius: 6px; font: 700 .75rem var(--font); padding: 2px 8px; cursor: pointer; }
 .kit-pg-thanks { font-size: .85rem; margin: 12px 0 0; }
 @media (max-width: 860px) { .kit-pg-body { grid-template-columns: minmax(0, 1fr); } .kit-pg-cap { position: static; order: -1; } .kit-pg-imgs { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+
+/* Home: "see more" buttons under sections */
+.section-more { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
+.partner-band-cta { flex: none; font-weight: 700; font-size: .88rem; color: inherit; white-space: nowrap; text-decoration: none; border-bottom: 2px solid currentColor; }
+.partner-band-cta:hover { opacity: .75; }
+@media (max-width: 640px) { .section-more .btn { flex: 1 1 100%; justify-content: center; text-align: center; } }

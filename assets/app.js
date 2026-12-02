@@ -507,6 +507,7 @@
       <section class="section wrap" id="programs">
         <div class="section-head"><div><span class="kicker">For young leaders · Fall 2026 – Spring 2027</span><h2>Youth programs</h2></div><p class="muted" style="max-width:420px;margin:0">Free for members. Spots are limited.</p></div>
         <div class="programs">${YBL.programs("youth").map((p) => programCard(p)).join("")}</div>
+        <div class="section-more"><a class="btn" href="/programs">See all programs</a><a class="btn btn-red" href="/account">Register now</a></div>
       </section>
 
       <section class="section" id="families">
@@ -515,10 +516,11 @@
           <div class="programs">${YBL.programs("family").map((p) => programCard(p)).join("")}</div>
           ${famEvents.length ? `<div class="ev-head"><h3 style="color:#fff;margin:0">Upcoming family events</h3><a href="/events" class="muted-light" style="font-size:.85rem">All events →</a></div>
           <div class="ev-grid">${famEvents.map((ev) => eventCard(ev, acct)).join("")}</div>` : ""}
+          <div class="section-more"><a class="btn btn-green" href="/family-services">Explore ${e(YBL.navLabel("family-services"))}</a><a class="btn btn-ghost-light" href="/account?for=adult">Parents: sign up</a></div>
         </div></div>
       </section>
 
-      ${window.YBLSite && YBL.site().testimonials.length ? `<section class="section wrap"><div class="section-head"><div><span class="kicker">Member stories</span><h2>Overcoming barriers together</h2></div></div>${YBLSite.testimonial(YBL.site().testimonials[0])}</section>` : ""}
+      ${window.YBLSite && YBL.site().testimonials.length ? `<section class="section wrap"><div class="section-head"><div><span class="kicker">Member stories</span><h2>Overcoming barriers together</h2></div></div>${YBLSite.testimonial(YBL.site().testimonials[0])}${(() => { const n = YBL.site().testimonials.length, share = YBLSite.openForm && YBLSite.openForm("testimonials"); return `<div class="section-more"><a class="btn" href="/stories">${n > 1 ? `Read all ${n} member stories` : "Read member stories"}</a>${share ? `<a class="btn btn-quiet" href="/${e(share.form.slug)}">Share your story</a>` : ""}</div>`; })()}</section>` : ""}
 
       <section class="section wrap"><div class="section-head"><div><span class="kicker">Get involved</span><h2>Support tomorrow's leaders</h2></div><p class="muted" style="max-width:420px;margin:0">100% of donations go to our youth.</p></div>
         <div class="ways">
@@ -528,7 +530,7 @@
         </div>
       </section>
 
-      <section class="partner-band"><div class="wrap partner-band-inner"><span class="kicker">Partners &amp; sponsors</span>${window.YBLSite ? YBLSite.partnersStrip() : ""}</div></section>`;
+      <section class="partner-band"><div class="wrap partner-band-inner"><span class="kicker">Partners &amp; sponsors</span>${window.YBLSite ? YBLSite.partnersStrip() : ""}<a class="partner-band-cta" href="/get-involved?to=partner">Become a partner →</a></div></section>`;
     startSlides();
   }
   document.addEventListener("click", (ev) => {
