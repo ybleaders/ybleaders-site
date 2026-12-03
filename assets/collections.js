@@ -21,7 +21,7 @@
         intro: "YBL is selecting 10–15 young leaders for a January–June 2027 cohort, with one in-person and one virtual session each month. It's free. We look for interest and commitment, not past leadership experience. After you apply, our team will contact you to set up a short interview.",
         submit: "Submit application", success: "Thank you for applying! Our team will review your application and contact you about a short interview.",
         consent: "This information is accurate. If I'm under 18, my parent or guardian knows I'm applying and agrees to be contacted.",
-        closed: "Applications for the 2027 cohort open soon. Follow @ybl.league for the announcement.",
+        closed: "Applications for the 2027 cohort open soon. Follow @yb.leaders for the announcement.",
       },
       fields: [
         { k: "first", label: "First name", type: "text", req: 1, pub: 1, list: 1, section: "About you" },

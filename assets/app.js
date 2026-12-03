@@ -158,12 +158,20 @@
     }
   }
 
-  const SOCIAL_NAMES = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn", x: "X" };
+  const SOCIAL_NAMES = { instagram: "Instagram", instagramLeague: "Instagram (YBL League)", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn", x: "X" };
+  // Two Instagram accounts: the main YBL page and the YBL League (basketball). Returns { url, h: "@handle" }.
+  const igLink = (league = false) => {
+    const so = YBL.site().social || {};
+    const url = (league ? so.instagramLeague : so.instagram) || (league ? "https://www.instagram.com/ybl.league/" : "https://www.instagram.com/yb.leaders/");
+    return { url, h: "@" + ((/instagram\.com\/([^/?#]+)/i.exec(url) || [])[1] || (league ? "ybl.league" : "yb.leaders")) };
+  };
+  const isLeague = (p) => !!p && (p.id === "basketball" || /sport/i.test(p.category || ""));
   // Only shows networks staff have filled in under Website → Social media
   function socialLinks(cls) {
     const so = YBL.site().social || {};
     const items = Object.keys(SOCIAL_NAMES).filter((k) => so[k]);
-    return items.length ? `<div class="${cls}">${items.map((k) => `<a href="${e(so[k])}" target="_blank" rel="noopener" aria-label="YBL on ${SOCIAL_NAMES[k]}" title="${SOCIAL_NAMES[k]}">${SHARE_ICONS[k]}</a>`).join("")}</div>` : "";
+    // Instagram links show their handle so the main page and the League page are easy to tell apart
+    return items.length ? `<div class="${cls}">${items.map((k) => /^instagram/.test(k) ? `<a class="soc-ig" href="${e(so[k])}" target="_blank" rel="noopener" title="${k === "instagram" ? "Young Born Leaders" : "YBL League (basketball)"} on Instagram">${SHARE_ICONS.instagram}<span>${e(igLink(k !== "instagram").h)}${k === "instagram" ? "" : " <small>League</small>"}</span></a>` : `<a href="${e(so[k])}" target="_blank" rel="noopener" aria-label="YBL on ${SOCIAL_NAMES[k]}" title="${SOCIAL_NAMES[k]}">${SHARE_ICONS[k]}</a>`).join("")}</div>` : "";
   }
 
   function renderFooter() {
@@ -217,8 +225,9 @@
       <div class="meta">${fam ? `${e(YBL.navLabel("family-services"))} · Parents &amp; guardians` : e(YBL.categoryLabel(p.category)) + " · Grades " + e(p.grades)}</div>
       ${p.tracks ? `<div class="tracks">${p.tracks.map((t) => `<span><b>${e(t.name)}</b> ${e(t.grades)}</span>`).join("")}</div>` : ""}
       <p>${e(p.desc)}</p>
-      ${open ? `<div class="foot"><span class="muted" style="font-size:.8rem">${YBL.pretty(p.start)} – ${YBL.pretty(p.end)}</span><span class="spots ${left <= 5 ? "low" : ""}">${left ? `${left} spots left` : "Waitlist"}</span></div>
-      <div class="fill"><i style="width:${pct}%"></i></div>` : `<div class="foot"><span class="closed-tag">Registration closed</span></div>`}
+      ${open && fam ? `<div class="foot"><span class="open-tag">Open · sign up anytime</span></div>`
+        : open ? `<div class="foot"><span class="muted" style="font-size:.8rem">${YBL.pretty(p.start)} – ${YBL.pretty(p.end)}</span><span class="spots ${left <= 5 ? "low" : ""}">${left ? `${left} spots left` : "Waitlist"}</span></div>
+      <div class="fill"><i style="width:${pct}%"></i></div>` : `<div class="foot"><span class="closed-tag">Registration closed</span><span class="muted" style="font-size:.8rem">Next season coming soon</span></div>`}
       ${mismatch ? `<div class="warn">Heads up: designed for grades ${e(p.grades)}</div>` : ""}`;
     const thumb = YBL.publicImages(p)[0];
     const cover = selectable ? "" : `<button type="button" class="prog-cover" data-details="${p.id}" aria-label="View ${e(p.name)} details">${thumb ? `<img src="${thumb.src}" alt="" loading="lazy" style="object-position:${YBL.focus(thumb.src)}">` : `<span class="ph-art" style="--c:${p.color}"><span>${p.icon}</span></span>`}</button>`;
@@ -401,7 +410,7 @@
             ${stories.length ? `<section class="pd-inside"><h4>Inside look</h4>${YBLMedia.storyCards(stories)}</section>` : ""}
             <div class="pd-facts">
               <div><small>Who it's for</small><b>${fam ? "Parents &amp; families" : p.tracks ? p.tracks.map((t) => `${e(t.name)}: ${e(t.grades)}`).join("<br>") : "Grades " + e(p.grades)}</b></div>
-              <div><small>Dates</small><b>${YBL.pretty(p.start)} – ${YBL.pretty(p.end)}</b></div>
+              <div><small>Dates</small><b>${fam && YBL.isOpen(p) ? "Ongoing, year-round" : YBL.isOpen(p) ? `${YBL.pretty(p.start)} – ${YBL.pretty(p.end)}` : "Next season dates coming soon"}</b></div>
               <div><small>Where</small><b>${e(p.site)}</b></div>
               <div><small>Cost</small><b>${e(D.cost || (p.fee ? "$" + p.fee : "Free"))}</b></div>
             </div>
@@ -419,9 +428,9 @@
           </div>
         </div>
         <footer class="pd-foot">
-          ${YBL.isOpen(p) ? `<div class="pd-spots"><b class="${left <= 5 ? "low" : ""}">${left ? `${left} spots left` : "Waitlist open"}</b><div class="fill"><i style="width:${pct}%"></i></div></div>
+          ${YBL.isOpen(p) ? `${fam ? `<div class="pd-spots"><b>Open now</b><div class="muted" style="font-size:.8rem">Sign up anytime. No limit on spots.</div></div>` : `<div class="pd-spots"><b class="${left <= 5 ? "low" : ""}">${left ? `${left} spots left` : "Waitlist open"}</b><div class="fill"><i style="width:${pct}%"></i></div></div>`}
           ${inWizard ? `<button class="btn btn-red" data-pd-pick="${p.id}">Choose this program</button>` : `<a class="btn btn-red" href="/register?program=${p.id}">${fam ? "Sign up" : "Register"} →</a>`}`
-          : `<div class="pd-spots"><b>Registration closed</b><div class="muted" style="font-size:.8rem">Follow us for the next season</div></div>${(YBL.site().social || {}).instagram ? `<a class="btn btn-red" href="${e(YBL.site().social.instagram)}" target="_blank" rel="noopener">Follow @ybl.league</a>` : ""}`}
+          : `<div class="pd-spots"><b>Registration closed</b><div class="muted" style="font-size:.8rem">Follow us for the next season</div></div><a class="btn btn-red" href="${e(igLink(isLeague(p)).url)}" target="_blank" rel="noopener">Follow ${e(igLink(isLeague(p)).h)}</a>`}
         </footer>
       </article>`;
     document.body.appendChild(wrap);
@@ -467,10 +476,11 @@
   }
 
   function home() {
+    const youthOpen = YBL.programs("youth").some((p) => YBL.isOpen(p));
     const acct = YBL.currentAccount();
     const famEvents = YBL.upcomingEvents().filter((ev) => ev.open || ev.programs.includes("all")).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
     main.innerHTML = `${window.YBLSite ? window.YBLSite.campaignBand() : ""}
-      <div class="stripe-red"><span>${window.YBL_DEMO ? "Online registration launches soon · All programs are free" : "Fall 2026 registration is open · All programs are free"}</span><span class="stripe-q">Questions? <a href="mailto:${e(YBL.site().contact.email)}?subject=${encodeURIComponent("Question for Young Born Leaders")}">${e(YBL.site().contact.email)}</a></span></div>
+      <div class="stripe-red"><span>${YBL.programs("youth").some((p) => YBL.isOpen(p)) ? "Registration is open · All programs are free" : `Youth registration opens soon · ${e(YBL.navLabel("family-services"))} are open now`}</span><span class="stripe-q">Questions? <a href="mailto:${e(YBL.site().contact.email)}?subject=${encodeURIComponent("Question for Young Born Leaders")}">${e(YBL.site().contact.email)}</a></span></div>
       <section class="hero">
         <div class="hero-bg" aria-hidden="true">${SLIDES.map((sl, i) => `<img src="${sl.src}" alt="" class="${i === 0 ? "on" : ""}">`).join("")}</div>
         <div class="wrap">
@@ -505,9 +515,9 @@
       </section>
 
       <section class="section wrap" id="programs">
-        <div class="section-head"><div><span class="kicker">For young leaders · Fall 2026 – Spring 2027</span><h2>Youth programs</h2></div><p class="muted" style="max-width:420px;margin:0">Free for members. Spots are limited.</p></div>
+        <div class="section-head"><div><span class="kicker">For young leaders</span><h2>Youth programs</h2></div><p class="muted" style="max-width:420px;margin:0">${youthOpen ? "Free for members. Spots are limited." : "Registration is closed for now. The next season is coming soon."}</p></div>
         <div class="programs">${YBL.programs("youth").map((p) => programCard(p)).join("")}</div>
-        <div class="section-more"><a class="btn" href="/programs">See all programs</a><a class="btn btn-red" href="/account">Register now</a></div>
+        <div class="section-more"><a class="btn" href="/programs">See all programs</a>${youthOpen ? `<a class="btn btn-red" href="/account">Register now</a>` : `<a class="btn btn-red" href="${e(igLink().url)}" target="_blank" rel="noopener">Follow ${e(igLink().h)} for updates</a>`}</div>
       </section>
 
       <section class="section" id="families">
@@ -1172,7 +1182,7 @@
     const card = (n, title, text, btn) => `<div class="card"><span class="kicker">Next · ${n}</span><h3>${title}</h3><p class="muted">${text}</p>${btn}</div>`;
     const evCard = (n) => nextEv
       ? card(n, "RSVP: " + e(nextEv.title), `${new Date(nextEv.date).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })} · ${e(nextEv.place)}. Let us know you're coming.`, `<a class="btn btn-sm" href="/dashboard">RSVP now</a>`)
-      : card(n, "Watch for events", "New events show up on your dashboard as soon as they're posted.", `<a class="btn btn-sm" href="${e((YBL.site().social || {}).instagram || "https://www.instagram.com/ybl.league/")}" target="_blank" rel="noopener">Follow @ybl.league</a>`);
+      : card(n, "Watch for events", "New events show up on your dashboard as soon as they're posted.", `<a class="btn btn-sm" href="${e(igLink().url)}" target="_blank" rel="noopener">Follow ${e(igLink().h)}</a>`);
     const mailCard = (n) => card(n, YBL.CLOUD ? "Check your email" : "Save your summary", YBL.CLOUD ? `Your confirmation is in ${e(acct.email)}. We'll email again once staff confirm${signLink ? " and when the waiver is signed" : ""}.` : "Download or print your registration summary for your records.", `<button class="btn btn-sm" data-sum-again>View summary</button>`);
     main.innerHTML = `
       <section class="done-hero">
@@ -1448,7 +1458,7 @@
         <div style="display:grid;gap:20px;align-content:start">
           <div class="card pad">
             <h3>Upcoming events</h3>
-            ${events.length ? "" : `<p class="muted" style="font-size:.92rem;margin:0">No events scheduled right now. <a href="/events">See the events page</a> or follow <a href="${e((YBL.site().social || {}).instagram || "https://www.instagram.com/ybl.league/")}" target="_blank" rel="noopener">@ybl.league</a>.</p>`}
+            ${events.length ? "" : `<p class="muted" style="font-size:.92rem;margin:0">No events scheduled right now. <a href="/events">See the events page</a> or follow <a href="${e(igLink().url)}" target="_blank" rel="noopener">${e(igLink().h)}</a>.</p>`}
             ${events.map((ev) => { const dt = new Date(ev.date); const going = acct.rsvps.includes(ev.id); return `<div class="event"><div class="date"><small>${dt.toLocaleDateString("en-US", { month: "short" })}</small><b>${dt.getDate()}</b></div><div class="info"><b>${e(ev.title)}</b><small>${dt.toLocaleDateString("en-US", { weekday: "short" })} ${dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · ${e(ev.place)}</small></div><button class="btn btn-sm ${going ? "btn-green" : "btn-quiet"}" data-rsvp="${ev.id}">${going ? "✓ Going" : "RSVP"}</button></div>`; }).join("") }
           </div>
           <div class="card pad"><h3>Badges</h3><p class="muted" style="font-size:.9rem">Unlock badges as you get involved.</p><div class="badges">${badges.map(([i, n, on]) => `<div class="badge ${on ? "on" : ""}"><i>${i}</i>${n}</div>`).join("")}</div></div>
@@ -1522,13 +1532,13 @@
     let plat = "instagram";
     document.title = `${k.name} · Share kit · Young Born Leaders`;
     main.innerHTML = `<section class="kit-pg-hero"><div class="wrap"><img src="assets/logo-ybl.png" alt="" class="kit-pg-logo"><span class="kicker">Share kit</span><h1>${e(k.name)}</h1>${D.intro ? `<p>${e(D.intro)}</p>` : ""}
-        <div class="kit-pg-steps"><span><b>1</b> Save an image</span><span><b>2</b> Copy the caption</span><span><b>3</b> Post &amp; tag @ybl.league</span></div></div></section>
+        <div class="kit-pg-steps"><span><b>1</b> Save an image</span><span><b>2</b> Copy the caption</span><span><b>3</b> Post &amp; tag @yb.leaders</span></div></div></section>
       <section class="wrap kit-pg-body">
         <div class="kit-pg-imgs">${items.length ? items.map((it, i) => `<figure class="kit-pg-item"><img src="${e(it.url)}" alt="${e(it.label || "")}" loading="lazy"><figcaption><div><b>${e(size(it))}</b><small>${e(it.w || "")}×${e(it.h || "")}</small></div><span><button class="btn btn-sm btn-red" data-dl="${i}">Save</button>${canShare ? `<button class="btn btn-sm btn-quiet" data-sh="${i}">Share</button>` : ""}</span></figcaption></figure>`).join("") : '<p class="muted">The images are on their way. Check back soon.</p>'}</div>
         <aside class="kit-pg-cap"><div class="card pad"><h3>Caption</h3><div class="kit-pg-tabs" id="kc-tabs">${PL.map(([p, l]) => `<button type="button" data-p="${p}">${l}</button>`).join("")}</div>
           <pre id="kc-text"></pre><button class="btn btn-red" id="kc-copy" style="width:100%">Copy caption</button>
           ${D.link ? `<p class="kit-pg-link">Link: <a href="${e(D.link)}" target="_blank" rel="noopener">${e(D.link.replace(/^https?:\/\//, ""))}</a> <button type="button" class="kit-pg-mini" id="kc-link">Copy</button></p>` : ""}
-          <p class="muted kit-pg-thanks">Tag <b>@ybl.league</b> so we can share it too. Thank you for spreading the word ❤️</p></div></aside>
+          <p class="muted kit-pg-thanks">Tag <b>@yb.leaders</b> so we can share it too. Thank you for spreading the word ❤️</p></div></aside>
       </section>`;
     const draw = () => { $$("#kc-tabs [data-p]").forEach((b) => b.classList.toggle("on", b.dataset.p === plat)); $("#kc-text").textContent = cap(plat) || "No caption yet."; };
     $$("#kc-tabs [data-p]").forEach((b) => (b.onclick = () => { plat = b.dataset.p; draw(); }));
@@ -1732,7 +1742,7 @@
     </div></section>`;
   }
 
-  window.YBLUI = { programCard, eventCard, openProgram, shareMenu, SHARE_ICONS, siteURL, socialLinks };
+  window.YBLUI = { igLink, isLeague, programCard, eventCard, openProgram, shareMenu, SHARE_ICONS, siteURL, socialLinks };
   if (YBL.CLOUD) {
     main.innerHTML = `<div style="min-height:60vh;display:grid;place-items:center"><img src="assets/logo-ybl.png" alt="Loading" style="width:72px;opacity:.5"></div>`;
     YBL.ready.then(() => { route(); const n = YBL.authNotice && YBL.authNotice(); if (n) toast(n); });

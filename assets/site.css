@@ -472,3 +472,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .chip input:focus-
 .partner-band-cta { flex: none; font-weight: 700; font-size: .88rem; color: inherit; white-space: nowrap; text-decoration: none; border-bottom: 2px solid currentColor; }
 .partner-band-cta:hover { opacity: .75; }
 @media (max-width: 640px) { .section-more .btn { flex: 1 1 100%; justify-content: center; text-align: center; } }
+
+/* Instagram links show the handle (main page vs. YBL League) */
+.foot-social a.soc-ig, .contact-social a.soc-ig { width: auto; border-radius: 999px; padding: 0 13px 0 10px; display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: .82rem; text-decoration: none; white-space: nowrap; }
+.soc-ig small { font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; background: #ffc21a; color: #0d0d0d; border-radius: 99px; padding: 1px 6px; margin-left: 3px; }
+.open-tag { font-size: .78rem; font-weight: 700; color: #16794a; background: #e5f5ec; border-radius: 99px; padding: 3px 10px; }

@@ -251,7 +251,7 @@
     const sign = String(c.signoff || "").trim();
     const foot = [
       `<b style="color:#ffffff">Young Born Leaders</b> · Influence the Culture, Change the World.`,
-      `<a href="${SITE}" style="color:#ffc21a">ybleaders.org</a> · <a href="https://www.instagram.com/ybl.league/" style="color:#ffc21a">@ybl.league</a>`,
+      `<a href="${SITE}" style="color:#ffc21a">ybleaders.org</a> · <a href="https://www.instagram.com/yb.leaders/" style="color:#ffc21a">@yb.leaders</a>`,
       set.address ? e(set.address) : "",
       set.footer_note ? e(set.footer_note) : "",
       `You're getting this because you signed up for updates from YBL. <a href="{{unsubscribe}}" style="color:#bdbdbd;text-decoration:underline">Unsubscribe</a>`,
@@ -441,7 +441,7 @@
     const c = camp.content = { cta: {}, ...(camp.content || {}) };
     c.cta = c.cta || {};
     let saveT = null, saving = Promise.resolve(), dirty = false;
-    const QUICK = [["Donate page", DONATE], ["Website", SITE], ["Events", SITE + "/events"], ["Programs", SITE + "/programs"], ["Register", SITE + "/account"], ["Instagram", "https://www.instagram.com/ybl.league/"]];
+    const QUICK = [["Donate page", DONATE], ["Website", SITE], ["Events", SITE + "/events"], ["Programs", SITE + "/programs"], ["Register", SITE + "/account"], ["Instagram", "https://www.instagram.com/yb.leaders/"], ["YBL League Instagram", "https://www.instagram.com/ybl.league/"]];
     view().innerHTML = `<div class="mk-ed" data-no-live>
       <div class="mk-ed-top">
         <a class="ws-back" href="#marketing">← Campaigns</a>

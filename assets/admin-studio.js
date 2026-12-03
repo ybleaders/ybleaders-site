@@ -422,7 +422,7 @@
       Q(0.66, 0.645, 0.27, { card: false, url: SITE + "/events" }),
       T("Scan to RSVP", 0.66, 0.862, 0.27, { fs: 2.6, weight: 700, align: "center", color: "#d71920" }),
       S(0, 0.92, 1, 0.08, { fill: "#d71920", name: "Red band" }),
-      T("FREE · ALL AGES · ybleaders.org · @ybl.league", 0.05, 0.946, 0.9, { ...HEAD, italic: false, weight: 800, upper: false, fs: 3, align: "center", lh: 1 }),
+      T("FREE · ALL AGES · ybleaders.org · @yb.leaders", 0.05, 0.946, 0.9, { ...HEAD, italic: false, weight: 800, upper: false, fs: 3, align: "center", lh: 1 }),
     ] }) },
     { id: "enroll", group: "Events & programs", name: "Now enrolling", fmt: "ig-portrait", page: () => ({ bg: { color: "#0d0d0d" }, layers: [
       I(PH + "youth-group.jpg", 0, 0, 1, 0.6, { fy: 40, name: "Top photo" }),
@@ -450,7 +450,7 @@
       T("CONGRATS,", 0.08, 0.655, 0.84, { ...HEAD, fs: 10 }),
       T("AMINA!", 0.08, 0.725, 0.84, { ...HEAD, fs: 13, color: "#ffc21a" }),
       T("Class of 2026 · Pittsburgh Westinghouse", 0.08, 0.835, 0.84, { ...HAND, fs: 3.4, rot: -2 }),
-      T("#YBLproud · @ybl.league", 0.08, 0.915, 0.6, { fs: 2.5, weight: 700, color: "#d8d8d8" }),
+      T("#YBLproud · @yb.leaders", 0.08, 0.915, 0.6, { fs: 2.5, weight: 700, color: "#d8d8d8" }),
     ] }) },
     { id: "impact", group: "Celebrate", name: "Impact number", fmt: "ig-square", page: () => ({ bg: { color: "#1a9a4b", color2: "#0c5a2b", angle: 160 }, layers: [
       T("SINCE 2018", 0.08, 0.08, 0.5, { ...HEAD, weight: 800, fs: 4, color: "#0d0d0d", bg: "block", bgColor: "#ffc21a", lh: 1 }),
@@ -468,7 +468,7 @@
       T("for showing up for the next generation of Young Born Leaders.", 0.07, 0.63, 0.82, { fs: 3.6, lh: 1.3 }),
       T("Every gift, share and text to a friend counted.", 0.07, 0.775, 0.82, { ...HAND, fs: 3, color: "#ffc21a" }),
       logo(0.07, 0.87, 0.09, "ig-square"),
-      T("ybleaders.org · @ybl.league", 0.19, 0.895, 0.6, { fs: 2.4, color: "#bdbdbd" }),
+      T("ybleaders.org · @yb.leaders", 0.19, 0.895, 0.6, { fs: 2.4, color: "#bdbdbd" }),
     ] }) },
     { id: "news", group: "Everyday", name: "News / announcement", fmt: "ig-square", page: () => ({ bg: { color: "#f4efe6" }, layers: [
       T("YBL NEWS", 0.07, 0.07, 0.4, { ...HEAD, weight: 800, fs: 3.4, bg: "block", bgColor: "#d71920", lh: 1 }),
@@ -872,7 +872,7 @@
         bgphoto: () => I("", 0, 0, 1, 1, { locked: true, name: "Background photo", tintA: 20 }),
         logo: () => I(LOGO, 0.42, 0.06, 0.16, sq(0.16), { fit: "contain", lockAspect: true, name: "YBL logo" }),
         wordmark: () => T("YOUNG BORN LEADERS", 0.08, 0.9, 0.84, { ...HEAD, italic: false, weight: 800, fs: 3.4, ls: 0.08, align: "center", color: dark() ? "#ffffff" : "#0d0d0d" }),
-        footer: () => T("ybleaders.org · @ybl.league", 0.08, 0.94, 0.84, { fs: 2.4, weight: 700, align: "center", color: dark() ? "#d8d8d8" : "#2b2b2b" }),
+        footer: () => T("ybleaders.org · @yb.leaders", 0.08, 0.94, 0.84, { fs: 2.4, weight: 700, align: "center", color: dark() ? "#d8d8d8" : "#2b2b2b" }),
         qrcard: () => Q(0.5, 0.8, 0.42),
         qr: () => Q(0.4, 0.4, 0.2, { card: false, url: SITE }),
         box: () => S(0.1, 0.1, 0.4, sq(0.4) * 0.6, { fill: "#d71920", radius: 6 }),
@@ -943,7 +943,7 @@
           ${tog("ellipse", "Circle / oval", L.ellipse)}${L.ellipse ? "" : rng("radius", "Rounded corners", 0, 100, 1, L.radius || 0)}
           ${sec("Outline &amp; shadow", rng("strokeW", "Outline", 0, 3, 0.05, L.strokeW || 0) + (L.strokeW ? col("stroke", "Outline color", L.stroke || "#ffffff") : "") + tog("shadow", "Shadow", L.shadow), !!L.strokeW)}`;
       } else if (L.t === "qr") {
-        const PRE = [["Donate", DONATE], ["Programs", SITE + "/programs"], ["Events", SITE + "/events"], ["Website", SITE], ["Instagram", "https://www.instagram.com/ybl.league/"]];
+        const PRE = [["Donate", DONATE], ["Programs", SITE + "/programs"], ["Events", SITE + "/events"], ["Website", SITE], ["Instagram", "https://www.instagram.com/yb.leaders/"], ["YBL League Instagram", "https://www.instagram.com/ybl.league/"]];
         html += `${txt("url", "Where the QR code goes", L.url, "https://…")}<div class="st-chips">${PRE.map(([l, u]) => `<button type="button" class="ws-chip ${L.url === u ? "on" : ""}" data-qr="${e(u)}">${l}</button>`).join("")}</div>
           ${tog("card", "Card with words next to it", L.card)}${L.card ? txt("label", "Big words", L.label, "SCAN TO GIVE") + txt("sub", "Small line", L.sub, "ybleaders.org/donate") + col("accent", "Small line color", L.accent || "#d71920") : ""}
           ${col("fg", "Code color", L.fg || "#0d0d0d")}${col("bgColor", "Card color", L.bgColor || "#ffffff")}`;
@@ -1343,7 +1343,7 @@
       const d0 = inKit()[0];
       const pic = it ? it.url : d0 && d0.thumb;
       const cap = composed(D, "instagram");
-      $("#k-mock", root).innerHTML = `<div class="kit-ig"><div class="kit-ig-h"><img src="${LOGO}" alt=""><b>ybl.league</b></div>${pic ? `<img class="kit-ig-img" src="${e(pic)}" alt="">` : '<div class="kit-ig-img empty">Your image</div>'}<div class="kit-ig-b">♡ 💬 ➤</div><p><b>ybl.league</b> ${e(cap.slice(0, 220))}${cap.length > 220 ? "… <span class='muted'>more</span>" : ""}</p></div>`;
+      $("#k-mock", root).innerHTML = `<div class="kit-ig"><div class="kit-ig-h"><img src="${LOGO}" alt=""><b>yb.leaders</b></div>${pic ? `<img class="kit-ig-img" src="${e(pic)}" alt="">` : '<div class="kit-ig-img empty">Your image</div>'}<div class="kit-ig-b">♡ 💬 ➤</div><p><b>yb.leaders</b> ${e(cap.slice(0, 220))}${cap.length > 220 ? "… <span class='muted'>more</span>" : ""}</p></div>`;
     };
     $("#k-name", root).oninput = (ev) => { K.name = ev.target.value.trim() || "Share kit"; save(); };
     $("#k-intro", root).oninput = (ev) => { D.intro = ev.target.value; save(); };
