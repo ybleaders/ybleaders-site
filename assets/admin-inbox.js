@@ -16,7 +16,7 @@
   const LABEL = { name: "Name", email: "Email", phone: "Phone", org: "Organization", title: "Title", topic: "Topic", interest: "Interested in", interests: "Wants to help with", availability: "Availability", affiliation: "School / employer", adult: "18+", amount: "Amount ($)", frequency: "Frequency", dedication: "In honor of", message: "Message" };
   const FOLDERS = [
     ["inbox", "Inbox", "📥"], ["unread", "Unread", "●"], ["needs", "Needs reply", "↩"], ["starred", "Starred", "★"],
-    ["mine", "Assigned to me", "👤"], ["sent", "Sent replies", "➤"], ["done", "Done", "✓"], ["archived", "Archived", "🗄"],
+    ["mine", "Assigned to me", "👤"], ["sent", "Sent replies", "➤"], ["done", "Done", "✓"], ["archived", "Archived", "🗄"], ["trash", "Deleted", "🗑"],
   ];
 
   // UI state survives re-renders (route() redraws the view on every save)
@@ -48,6 +48,8 @@
 
   function inFolder(m, f) {
     const x = meta(m);
+    if (f === "trash") return !!x.deleted;
+    if (x.deleted) return false;
     if (f === "archived") return !!x.archived;
     if (x.archived) return false;
     if (f === "inbox") return true;
@@ -109,12 +111,12 @@
             <label class="ibx-chk" title="Select all"><input type="checkbox" id="ibx-all" ${list.length && list.every((m) => st.checked.has(m.id)) ? "checked" : ""}></label>
             ${st.checked.size ? `<span class="ibx-selcount">${st.checked.size} selected</span>
               <button class="ibx-ic" data-bulk="read" title="Mark read">✉︎</button><button class="ibx-ic" data-bulk="unread" title="Mark unread">●</button>
-              <button class="ibx-ic" data-bulk="done" title="Mark done">✓</button><button class="ibx-ic" data-bulk="archive" title="Archive">🗄</button><button class="ibx-ic danger" data-bulk="delete" title="Delete">🗑</button>`
-              : `<b class="ibx-ftitle">${e((FOLDERS.find((f) => f[0] === st.folder) || [])[1] || "Inbox")}${st.type !== "all" ? ` · ${e(T[st.type])}` : ""}</b><span class="muted ibx-n">${list.length}</span>`}
+              ${st.folder === "trash" ? '<button class="btn btn-sm btn-quiet" data-bulk="restore">↺ Restore</button><button class="btn btn-sm btn-quiet ibx-danger" data-bulk="purge">Delete forever</button>' : '<button class="ibx-ic" data-bulk="done" title="Mark done">✓</button><button class="ibx-ic" data-bulk="archive" title="Archive">🗄</button><button class="btn btn-sm btn-quiet ibx-danger" data-bulk="delete">🗑 Delete</button>'}`
+              : `<b class="ibx-ftitle">${e((FOLDERS.find((f) => f[0] === st.folder) || [])[1] || "Inbox")}${st.type !== "all" ? ` · ${e(T[st.type])}` : ""}</b><span class="muted ibx-n">${list.length}</span>${st.folder === "trash" && list.length ? '<button class="btn btn-sm btn-quiet ibx-danger" id="ibx-empty-trash" style="margin-left:auto">Empty Deleted</button>' : ""}`}
           </div>
           <div class="ibx-list" role="listbox" aria-label="Messages">
             ${list.map((m) => { const x = meta(m); const rep = repliesFor(m.id).length; return `
-              <div class="ibx-row ${isRead(m) ? "" : "unread"} ${st.sel === m.id ? "on" : ""}" data-id="${e(m.id)}" role="option" aria-selected="${st.sel === m.id}" tabindex="-1">
+              <div class="ibx-row ${isRead(m) ? "" : "unread"} ${m.status === "new" ? "" : "is-done"} ${st.sel === m.id ? "on" : ""}" data-id="${e(m.id)}" role="option" aria-selected="${st.sel === m.id}" tabindex="-1">
                 <label class="ibx-chk" onclick="event.stopPropagation()"><input type="checkbox" data-chk="${e(m.id)}" ${st.checked.has(m.id) ? "checked" : ""}></label>
                 ${avatar(who(m))}
                 <div class="ibx-rmain">
@@ -123,7 +125,11 @@
                   <div class="ibx-r3">${e(preview(m))}</div>
                   <div class="ibx-r4">${m.status === "new" ? "" : '<span class="ibx-flag done">✓ Done</span>'}${x.replied || rep ? '<span class="ibx-flag rep">↩ Replied</span>' : ""}${x.assignee ? `<span class="ibx-flag">👤 ${e(teamName(x.assignee))}</span>` : ""}${(x.notes || []).length ? `<span class="ibx-flag">📝 ${(x.notes || []).length}</span>` : ""}</div>
                 </div>
-                <button class="ibx-star ${x.starred ? "on" : ""}" data-star="${e(m.id)}" title="${x.starred ? "Unstar" : "Star"}" aria-label="Star">${x.starred ? "★" : "☆"}</button>
+                <div class="ibx-rtools">
+                  <button class="ibx-star ${x.starred ? "on" : ""}" data-star="${e(m.id)}" title="${x.starred ? "Unstar" : "Star"}" aria-label="Star">${x.starred ? "★" : "☆"}</button>
+                  <button class="ibx-check ${m.status === "new" ? "" : "on"}" data-done="${e(m.id)}" title="${m.status === "new" ? "Mark done" : "Done · click to reopen"}" aria-label="Done">✓</button>
+                  ${x.deleted ? `<button class="ibx-rowbtn" data-restore="${e(m.id)}" title="Restore">↺</button>` : `<button class="ibx-rowbtn ibx-trash" data-trash="${e(m.id)}" title="Delete">🗑</button>`}
+                </div>
               </div>`; }).join("") || `<div class="ibx-empty"><b>${st.q ? "No matches" : "All caught up"}</b><span>${st.q ? "Try a different search." : "Nothing in this folder."}</span></div>`}
           </div>
         </section>
@@ -145,13 +151,14 @@
       <div class="ibx-rtop">
         <button class="ibx-ic ibx-back" id="ibx-back" title="Back to list">←</button>
         ${canReply ? '<button class="btn btn-sm btn-red" data-act="reply">↩ Reply</button>' : ""}
-        <button class="btn btn-sm btn-quiet" data-act="done">${m.status === "new" ? "✓ Mark done" : "↺ Reopen"}</button>
+        <button class="btn btn-sm ${m.status === "new" ? "btn-quiet" : "ibx-donebtn"}" data-act="done" title="${m.status === "new" ? "Mark done (D)" : "Done · click to reopen"}">${m.status === "new" ? "✓ Mark done" : "✓ Done"}</button>
         <button class="ibx-ic" data-act="star" title="${x.starred ? "Unstar" : "Star"} (S)">${x.starred ? "★" : "☆"}</button>
         <button class="ibx-ic" data-act="unread" title="Mark unread (U)">●</button>
         <button class="ibx-ic" data-act="archive" title="${x.archived ? "Move to Inbox" : "Archive"} (E)">${x.archived ? "📥" : "🗄"}</button>
-        <button class="ibx-ic danger" data-act="delete" title="Delete">🗑</button>
+        ${x.deleted ? '<button class="btn btn-sm btn-quiet" data-act="restore">↺ Restore</button><button class="btn btn-sm btn-quiet ibx-danger" data-act="purge">Delete forever</button>' : '<button class="btn btn-sm btn-quiet ibx-danger" data-act="delete" title="Move to Deleted">🗑 Delete</button>'}
         <label class="ibx-assign" title="Who's handling this">👤 <select class="input" id="ibx-assignee"><option value="">Unassigned</option>${team.map((t) => `<option value="${e(t.email)}" ${x.assignee === t.email ? "selected" : ""}>${e(teamName(t.email))}${t.email === me() ? " (me)" : ""}</option>`).join("")}</select></label>
       </div>
+      ${x.deleted ? `<div class="ibx-banner trash">🗑 In Deleted. Restore it or delete it forever.</div>` : m.status !== "new" || x.replied ? `<div class="ibx-banner ok">${m.status !== "new" ? "✓ Done" : "Open"}${x.replied ? ` · ↩ Replied ${e(when(x.replied.at, true))}${x.replied.by ? ` by ${e(teamName(x.replied.by))}` : ""}` : ""}</div>` : ""}
       <article class="ibx-mail">
         <h2>${e(subj(m))}</h2>
         <div class="ibx-from">${avatar(who(m), true)}<div><b>${e(who(m))}</b>${f.org ? ` <span class="muted">· ${e(f.org)}</span>` : ""}<br>
@@ -165,7 +172,7 @@
       ${reps.length ? `<div class="ibx-thread">${reps.map((r) => `<div class="ibx-sent ${r.status}">
           <div class="ibx-from"><img class="ibx-av ibx-logo" src="assets/logo-ybl.png" alt=""><div><b>Young Born Leaders</b> <span class="muted">replied · sent by ${e(teamName(r.sent_by))}</span><br><small class="muted">To ${e((r.result && r.result.to) || f.email)}</small></div>
           <div class="ibx-when"><span class="ibx-st s-${e(r.status)}">${{ pending: "Sending…", sending: "Sending…", sent: "✓ Sent", error: "Not sent" }[r.status] || e(r.status)}</span><time>${e(when(r.created_at, true))}</time></div></div>
-          <div class="ibx-body"><b class="ibx-rsub">${e(r.subject)}</b><br>${e(r.body).replace(/\n/g, "<br>")}</div>
+          <div class="ibx-body"><b class="ibx-rsub">${e(r.subject)}</b><br>${e(r.body).replace(/\n/g, "<br>")}</div>${SIG_HTML}
           ${r.status === "error" ? `<p class="form-error" style="margin:8px 0 0">${e((r.result && r.result.error) || "Couldn't send.")} <button class="btn btn-sm btn-quiet" data-retry="${r.id}">Edit &amp; resend</button></p>` : ""}
         </div>`).join("")}</div>` : ""}
 
@@ -178,6 +185,7 @@
   }
 
   const SIGN_OFF = () => "\n\nWarm regards,";
+  const SIG_HTML = '<div class="ibx-sig"><img src="assets/logo-ybl.png" alt=""><div><b>The Young Born Leaders Team</b><i>Influence the Culture, Change the World.</i><span>ybleaders.org · ybleaders29@gmail.com · @yb.leaders · Pittsburgh, PA</span></div></div>';
   function templates(m) {
     const first = String(m.fields.name || "").trim().split(/\s+/)[0] || "there";
     return {
@@ -221,8 +229,10 @@
     if (a === "star") setMeta(m, { starred: !x.starred });
     if (a === "unread") { setMeta(m, { read: false }); st.sel = null; st.mobileRead = false; }
     if (a === "archive") { setMeta(m, { archived: !x.archived }); toast(x.archived ? "Moved to Inbox" : "Archived"); next(m.id); }
-    if (a === "done") { YBL.updateInbox(m.id, { status: m.status === "new" ? "done" : "new" }); toast(m.status === "new" ? "Reopened" : "Marked done"); }
-    if (a === "delete") { if (!confirm(`Delete this ${YBL.INBOX_TYPES[m.type].toLowerCase()} from ${who(m)}? This can't be undone.`)) return; next(m.id); YBL.deleteInbox(m.id); toast("Deleted"); }
+    if (a === "done") { const wasOpen = m.status === "new"; YBL.updateInbox(m.id, { status: wasOpen ? "done" : "new" }); toast(wasOpen ? "✓ Marked done" : "Reopened"); }
+    if (a === "delete") { next(m.id); setMeta(m, { deleted: YBL.localISO() }); toast("Moved to Deleted"); }
+    if (a === "restore") { setMeta(m, { deleted: "" }); toast("Restored to Inbox"); next(m.id); }
+    if (a === "purge") { if (!confirm(`Delete this ${YBL.INBOX_TYPES[m.type].toLowerCase()} from ${who(m)} forever? This can't be undone.`)) return; next(m.id); YBL.deleteInbox(m.id); toast("Deleted forever"); }
     render();
   }
   function next(id) { const l = visible(); const i = l.findIndex((x) => x.id === id); const n = l[i + 1] || l[i - 1]; st.sel = n && n.id !== id ? n.id : null; st.compose = false; }
@@ -264,18 +274,25 @@
     q.oninput = () => { st.q = q.value; const pos = q.selectionStart; render(); const q2 = $("#ibx-q"); q2.focus(); q2.setSelectionRange(pos, pos); };
     $$(".ibx-row", v).forEach((r) => (r.onclick = () => open(r.dataset.id)));
     $$("[data-star]", v).forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); const m = YBL.inbox().find((x) => x.id === b.dataset.star); setMeta(m, { starred: !meta(m).starred }); render(); }));
+    $$("[data-done]", v).forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); const m = YBL.inbox().find((x) => x.id === b.dataset.done); const wasOpen = m.status === "new"; YBL.updateInbox(m.id, { status: wasOpen ? "done" : "new" }); toast(wasOpen ? "✓ Marked done" : "Reopened"); render(); }));
+    $$("[data-trash]", v).forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); const m = YBL.inbox().find((x) => x.id === b.dataset.trash); if (st.sel === m.id) next(m.id); setMeta(m, { deleted: YBL.localISO() }); toast("Moved to Deleted"); render(); }));
+    $$("[data-restore]", v).forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); const m = YBL.inbox().find((x) => x.id === b.dataset.restore); setMeta(m, { deleted: "" }); if (st.sel === m.id) st.sel = null; toast("Restored to Inbox"); render(); }));
+    const et = $("#ibx-empty-trash", v);
+    if (et) et.onclick = () => { if (!confirm(`Delete all ${list.length} item${list.length === 1 ? "" : "s"} in Deleted forever? This can't be undone.`)) return; list.forEach((m) => YBL.deleteInbox(m.id)); st.sel = null; toast("Deleted folder emptied"); render(); };
     $$("[data-chk]", v).forEach((c) => (c.onchange = () => { c.checked ? st.checked.add(c.dataset.chk) : st.checked.delete(c.dataset.chk); render(); }));
     $("#ibx-all", v).onchange = (ev) => { st.checked = new Set(ev.target.checked ? list.map((m) => m.id) : []); render(); };
     $$("[data-bulk]", v).forEach((b) => (b.onclick = () => {
       const ids = [...st.checked], k = b.dataset.bulk;
-      if (k === "delete" && !confirm(`Delete ${ids.length} item${ids.length === 1 ? "" : "s"}? This can't be undone.`)) return;
+      if (k === "purge" && !confirm(`Delete ${ids.length} item${ids.length === 1 ? "" : "s"} forever? This can't be undone.`)) return;
       ids.forEach((id) => { const m = YBL.inbox().find((x) => x.id === id); if (!m) return;
         if (k === "read" || k === "unread") setMeta(m, { read: k === "read" });
         if (k === "done") YBL.updateInbox(id, { status: "done" });
         if (k === "archive") setMeta(m, { archived: true });
-        if (k === "delete") YBL.deleteInbox(id); });
-      if (ids.includes(st.sel) && (k === "archive" || k === "delete")) st.sel = null;
-      st.checked.clear(); toast({ read: "Marked read", unread: "Marked unread", done: "Marked done", archive: "Archived", delete: "Deleted" }[k]); render();
+        if (k === "delete") setMeta(m, { deleted: YBL.localISO() });
+        if (k === "restore") setMeta(m, { deleted: "" });
+        if (k === "purge") YBL.deleteInbox(id); });
+      if (ids.includes(st.sel) && ["archive", "delete", "restore", "purge"].includes(k)) st.sel = null;
+      st.checked.clear(); toast({ read: "Marked read", unread: "Marked unread", done: "✓ Marked done", archive: "Archived", delete: "Moved to Deleted", restore: "Restored", purge: "Deleted forever" }[k]); render();
     }));
     $("#ibx-export", v).onclick = () => {
       if (!list.length) return toast("Nothing to export.");

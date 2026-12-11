@@ -169,7 +169,7 @@
     return {
       approve: R.filter((r) => r.status === "Pending").length,
       sig: R.filter((r) => YBL.guardianPending(r)).length,
-      msgs: YBL.inbox().filter((m) => m.status === "new" && !((m.fields || {})._meta || {}).archived && !((m.fields || {})._meta || {}).read).length,
+      msgs: YBL.inbox().filter((m) => { const x = (m.fields || {})._meta || {}; return m.status === "new" && !x.archived && !x.deleted && !x.read; }).length,
       follow: R.filter((r) => r.needs.length && !(r.notes || []).length).length,
     };
   }
