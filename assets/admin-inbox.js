@@ -163,7 +163,7 @@
       </article>
 
       ${reps.length ? `<div class="ibx-thread">${reps.map((r) => `<div class="ibx-sent ${r.status}">
-          <div class="ibx-from">${avatar(teamName(r.sent_by), false)}<div><b>${e(teamName(r.sent_by))}</b> <span class="muted">replied</span><br><small class="muted">To ${e((r.result && r.result.to) || f.email)}</small></div>
+          <div class="ibx-from"><img class="ibx-av ibx-logo" src="assets/logo-ybl.png" alt=""><div><b>Young Born Leaders</b> <span class="muted">replied · sent by ${e(teamName(r.sent_by))}</span><br><small class="muted">To ${e((r.result && r.result.to) || f.email)}</small></div>
           <div class="ibx-when"><span class="ibx-st s-${e(r.status)}">${{ pending: "Sending…", sending: "Sending…", sent: "✓ Sent", error: "Not sent" }[r.status] || e(r.status)}</span><time>${e(when(r.created_at, true))}</time></div></div>
           <div class="ibx-body"><b class="ibx-rsub">${e(r.subject)}</b><br>${e(r.body).replace(/\n/g, "<br>")}</div>
           ${r.status === "error" ? `<p class="form-error" style="margin:8px 0 0">${e((r.result && r.result.error) || "Couldn't send.")} <button class="btn btn-sm btn-quiet" data-retry="${r.id}">Edit &amp; resend</button></p>` : ""}
@@ -177,7 +177,7 @@
       </section>`;
   }
 
-  const SIGN_OFF = () => `\n\nBest,\n${teamName(me()).split(" ")[0] || "The YBL Team"}`;
+  const SIGN_OFF = () => "\n\nWarm regards,";
   function templates(m) {
     const first = String(m.fields.name || "").trim().split(/\s+/)[0] || "there";
     return {
@@ -193,7 +193,7 @@
     return `<div class="ibx-compose" id="ibx-compose" data-no-live>
       <div class="ibx-cline"><span>To</span><b>${e(who(m))} &lt;${e(m.fields.email)}&gt;</b></div>
       <div class="ibx-cline"><span>Subject</span><input class="input" id="ibx-subj" value="${e(d.subject)}" maxlength="300"></div>
-      <div class="ibx-ctools"><select class="input" id="ibx-tpl"><option value="">Quick reply…</option>${Object.keys(templates(m)).map((k) => `<option>${e(k)}</option>`).join("")}</select><span class="muted">Your name and the YBL signature are added automatically.</span></div>
+      <div class="ibx-ctools"><select class="input" id="ibx-tpl"><option value="">Quick reply…</option>${Object.keys(templates(m)).map((k) => `<option>${e(k)}</option>`).join("")}</select><span class="muted">The YBL team signature and logo are added automatically.</span></div>
       <textarea class="input" id="ibx-body" rows="9" placeholder="Write your reply…">${e(d.body)}</textarea>
       <div class="ibx-cfoot">
         <button class="btn btn-red" id="ibx-send">Send ➤</button>
@@ -201,7 +201,8 @@
         <label class="ibx-opt"><input type="checkbox" id="ibx-markdone" ${d.keep ? "" : "checked"}> Mark done after sending</label>
         <button class="btn btn-sm btn-quiet" id="ibx-discard" style="margin-left:auto">Discard</button>
       </div>
-      <small class="muted">Sent from no-reply@ybleaders.org as “${e(teamName(me()))} · Young Born Leaders”. Their reply goes to the team inbox (ybleaders29@gmail.com) and to you. ⌘/Ctrl + Enter sends.</small>
+      <div class="ibx-sig">${'<img src="assets/logo-ybl.png" alt="">'}<div><b>The Young Born Leaders Team</b><i>Influence the Culture, Change the World.</i><span>ybleaders.org · ybleaders29@gmail.com · @yb.leaders</span></div></div>
+      <small class="muted">Sent as <b>Young Born Leaders</b> (the team, not you personally). Replies come back to the team inbox, ybleaders29@gmail.com. ⌘/Ctrl + Enter sends.</small>
       ${st.repliesError === "setup" ? '<p class="form-error">Replies need a one-time database setup (inbox_replies). Ask Mo.</p>' : ""}
     </div>`;
   }

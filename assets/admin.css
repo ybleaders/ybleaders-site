@@ -1669,3 +1669,9 @@ html[data-theme="dark"] .ibx-note p { background: #3a3418; color: #f3e9c0; }
   .ibx-replybox { margin-left: 16px; width: calc(100% - 32px); }
   .ibx-when { display: none; }
 }
+.ibx-logo { object-fit: cover; background: #fff; border: 1px solid var(--line); }
+.ibx-sig { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); margin-top: 2px; }
+.ibx-sig img { width: 44px; height: 44px; border-radius: 50%; flex: none; }
+.ibx-sig div { display: grid; font-size: .8rem; line-height: 1.4; color: var(--muted); }
+.ibx-sig b { color: var(--ink); font-size: .88rem; }
+.ibx-sig i { color: var(--red); }
