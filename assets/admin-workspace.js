@@ -538,6 +538,9 @@
           <div><span><b>Revenue target</b></span><b>${money(st.revenue)}</b></div><div><span><b>Planned expenses</b></span><b>${money(st.planned)}</b></div>
           <div><span><b>${st.gap > 0 ? "Funding gap" : "Surplus"}</b></span><b style="color:${st.gap > 0 ? "var(--red)" : "var(--green-dark)"}">${money(Math.abs(st.gap))}</b></div></div>
           ${b.data.notes ? `<p class="muted fin-note">${e(b.data.notes)}</p>` : ""}</section>` : ""}
+        ${(() => { const a = nsrSnapshot(); return `<section class="panel c6"><div class="ph"><h3>New Sun Rising account</h3><button class="btn btn-sm btn-quiet" id="fin-nsr">Update from report</button></div>
+          ${a ? `<div class="list-mini"><div><span><b>Available to spend</b></span><b style="color:var(--green-dark)">${money(a.data.available)}</b></div><div><span>Pending withdrawals</span><b>${money(a.data.pending)}</b></div><div><span>Withdrawn</span><b>${money(a.data.withdrawn)}</b></div><div><span>Received to date (net)</span><b>${money(a.data.income)}</b></div></div><p class="muted fin-note">${e(a.data.fund || "")} · last activity ${e(YBL.pretty(a.data.lastActivity))} · updated ${e(YBL.pretty(String(a.data.importedAt || "").slice(0, 10)))}</p>`
+            : `<p class="muted" style="margin:0">Download the budget report from New Sun Rising (Vibrancy → Budgets → Download report) and drop it here to see YBL's balance, donations and withdrawals.</p>`}</section>`; })()}
         <section class="panel c6"><div class="ph"><h3>Recent expenses</h3><a href="#finance?tab=expenses">All →</a></div>
           <div class="list-mini">${expenses().slice(0, 6).map((x) => `<div data-exp="${e(x.id)}" class="clickable"><span>${e(x.data.description || "")}<br><small class="muted">${e(YBL.pretty(x.data.date))} · ${e(x.status)}</small></span><b>${money(x.data.amount)}</b></div>`).join("") || '<div><span class="muted">No expenses recorded yet.</span></div>'}</div></section>
         <section class="panel c6"><div class="ph"><h3>Technology &amp; subscriptions</h3><a href="#work/subscriptions">Manage →</a></div>
@@ -551,6 +554,7 @@
     if ($("#fin-seen")) $("#fin-seen").onclick = () => { unseenGifts().forEach((x) => { delete x.data.unseen; YBL.saveRecord(x); }); toast("Marked as seen"); finOverview(); };
     if ($("#fin-add-exp")) $("#fin-add-exp").onclick = () => expenseModal(null, b && b.id);
     if ($("#fin-add-inc")) $("#fin-add-inc").onclick = () => incomeModal(null);
+    if ($("#fin-nsr")) $("#fin-nsr").onclick = importDonations;
     $$("[data-exp]").forEach((el) => (el.onclick = () => expenseModal(YBL.record(el.dataset.exp))));
     if ($("#cq-save")) $("#cq-save").onclick = () => {
       const live = YBL.record(camp.id);
@@ -704,7 +708,7 @@
     };
     $("#fin").innerHTML = `<div class="toolbar"><div class="search"><input class="input" id="fi-q" placeholder="Search income…" value="${e(finFilter.q)}"></div>
       <select class="input" id="fi-t"><option value="all">All types</option>${c.fields.find((f) => f.k === "type").options.map((o) => `<option ${finFilter.type === o ? "selected" : ""}>${e(o)}</option>`).join("")}</select>
-      <button class="btn btn-sm btn-quiet" id="fi-csv">Export CSV</button><button class="btn btn-sm btn-quiet" id="fi-import">Import donations (CSV)</button><button class="btn btn-sm btn-red" id="fi-add">+ Income</button></div><div id="fin-list"></div>`;
+      <button class="btn btn-sm btn-quiet" id="fi-csv">Export CSV</button><button class="btn btn-sm btn-quiet" id="fi-import">Update from New Sun Rising</button><button class="btn btn-sm btn-red" id="fi-add">+ Income</button></div><div id="fin-list"></div>`;
     let rows = draw();
     $("#fi-q").oninput = (ev) => { finFilter.q = ev.target.value; rows = draw(); };
     $("#fi-t").onchange = (ev) => { finFilter.type = ev.target.value; rows = draw(); };
@@ -772,9 +776,74 @@
     return rows.filter((x) => x.some((v) => String(v).trim()));
   }
   const giftKey = (d) => [d.date, Number(d.amount).toFixed(2), String(d.email || d.source || "").toLowerCase().trim()].join("|");
+  /* ---- New Sun Rising (Vibrancy) budget report: Budget details + Ledger sections ----
+   * Budgets → (budget) → Download report. Donations in the ledger become Income (net of NSR fees, deduped by the
+   * ledger timestamp), withdrawals/payments become Paid expenses, the account summary is kept as the "nsr" record
+   * (Finance overview), and every campaign the gifts belong to is re-totaled from its received income. */
+  const isNSRReport = (rows) => rows.some((r) => /^ledger$/i.test(String(r[0]).trim())) && rows.some((r) => /^occurred at$/i.test(String(r[0]).trim()));
+  const nsrDate = (v) => { const d = new Date(v); if (isNaN(d)) return ""; return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); };
+  const normName = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
+  const nsrSnapshot = () => YBL.record("nsr-account");
+  function nsrParse(rows) {
+    const section = (title) => { const i = rows.findIndex((r) => String(r[0]).trim().toLowerCase() === title); return i; };
+    const table = (start) => { if (start < 0) return []; const head = rows[start + 1].map((h) => String(h).trim().toLowerCase()); const out = []; for (let i = start + 2; i < rows.length; i++) { const r = rows[i]; if (r.length < 3) break; const o = {}; head.forEach((h, k) => (o[h] = String(r[k] == null ? "" : r[k]).trim())); out.push(o); } return out; };
+    const num = (v) => Number(String(v || "").replace(/[^0-9.-]/g, "")) || 0;
+    const b = table(section("budget details"))[0] || {};
+    const ledger = table(section("ledger"));
+    return {
+      summary: { fund: b["fund title"] || "General Funds", budgetId: b["budget id"] || "", income: num(b.income), allocation: num(b["current allocation"]), withdrawn: num(b.withdrawn), pending: num(b.pending), available: num(b.available) },
+      ledger: ledger.map((r) => ({ at: r["occurred at"], date: nsrDate(r["occurred at"]), type: (r["event type"] || "").toLowerCase(), amount: num(r["transaction amount"]), balance: num(r["balance amount"]), name: r["counterparty name"] || "", email: (r["counterparty email"] || "").toLowerCase(), title: r.title || "", desc: r.description || r.note || "", line: r["budget line"] || "" })).filter((x) => x.date && x.amount),
+    };
+  }
+  function nsrImport(rows, m, fileName) {
+    const { summary, ledger } = nsrParse(rows);
+    const inc = income(), exps = expenses();
+    const isGift = (x) => x.amount > 0 && /donation|deposit|grant|income|contribution/.test(x.type || "donation");
+    const plan = ledger.map((x) => {
+      const ref = "nsr:" + x.at;
+      if (isGift(x)) {
+        const byRef = inc.find((r) => r.data.ref === ref);
+        // A gift typed in by hand before (same donor, within a day): update it to NSR's net amount instead of adding a copy
+        const byHand = !byRef && inc.find((r) => !String(r.data.ref || "").startsWith("nsr:") && r.data.date && Math.abs(new Date(r.data.date) - new Date(x.date)) <= 864e5 && ((x.email && String(r.data.email || "").toLowerCase() === x.email) || (normName(r.data.source) && normName(r.data.source) === normName(x.name))));
+        return { kind: "gift", x, ref, act: byRef ? "skip" : byHand ? "match" : "new", rec: byRef || byHand };
+      }
+      const byRef = exps.find((r) => r.data.nsr_ref === ref);
+      return { kind: "spend", x, ref, act: byRef ? "skip" : "new", rec: byRef };
+    });
+    const n = (k, a) => plan.filter((p) => p.kind === k && p.act === a);
+    const gNew = n("gift", "new"), gMatch = n("gift", "match"), sNew = n("spend", "new"), skipped = plan.filter((p) => p.act === "skip");
+    const todo = gNew.length + gMatch.length + sNew.length;
+    const label = { new: '<span class="ws-pill" style="--c:var(--green)">New</span>', match: '<span class="ws-pill" style="--c:#c77700">Update amount</span>', skip: '<span class="muted">Already in</span>' };
+    $("#di-out", m.el).innerHTML = `
+      <div class="nsr-sum"><b>New Sun Rising · ${e(summary.fund)}</b><span>Available <b>${money(summary.available)}</b></span><span>Pending <b>${money(summary.pending)}</b></span><span>Withdrawn <b>${money(summary.withdrawn)}</b></span><span>Received to date <b>${money(summary.income)}</b></span></div>
+      <div class="kpis" style="margin:10px 0"><div class="kpi" style="--k:var(--green)"><small>New donations</small><b>${gNew.length}</b><span>${money(gNew.reduce((t, p) => t + p.x.amount, 0))} net</span></div><div class="kpi" style="--k:#c77700"><small>Hand-entered gifts to correct</small><b>${gMatch.length}</b><span>set to NSR's net amount</span></div><div class="kpi" style="--k:var(--red)"><small>New withdrawals</small><b>${sNew.length}</b><span>${money(sNew.reduce((t, p) => t + Math.abs(p.x.amount), 0))}</span></div><div class="kpi" style="--k:var(--ink)"><small>Already in Finance</small><b>${skipped.length}</b><span>skipped</span></div></div>
+      <div class="table-wrap" style="max-height:280px"><table class="data"><thead><tr><th>Date</th><th>${"Donor / payee"}</th><th class="num">Amount</th><th></th></tr></thead><tbody>${plan.map((p) => `<tr><td>${e(p.x.date)}</td><td>${e(p.x.name || p.x.title)}${p.kind === "spend" ? `<br><small class="muted">${e(p.x.title || p.x.type)}</small>` : ""}${p.act === "match" ? `<br><small class="muted">was ${money(p.rec.data.amount)} (typed in)</small>` : ""}</td><td class="num" style="color:${p.kind === "gift" ? "var(--green-dark)" : "var(--red)"}">${p.kind === "gift" ? "" : "−"}${money(Math.abs(p.x.amount))}</td><td>${label[p.act]}</td></tr>`).join("")}</tbody></table></div>
+      <p class="muted" style="font-size:.82rem;margin:8px 0 0">Amounts are what reached YBL's account after New Sun Rising's fees. Gifts made during a campaign count toward it, and its total on the website is recalculated from the gifts.</p>
+      <div class="fe-foot" style="border:0;padding:0"><span class="muted" style="font-size:.85rem">${e(fileName || "")}</span><button class="btn btn-red" id="di-go">${todo ? `Update Finance (${todo} change${todo === 1 ? "" : "s"})` : "Save account balance"}</button></div>`;
+    $("#di-go", m.el).onclick = () => {
+      const touched = new Set();
+      plan.forEach((p) => {
+        if (p.act === "skip") return;
+        if (p.kind === "gift") {
+          const camp = (liveCampaign(p.x.date) || {}).id || "";
+          if (p.act === "match") { const r = p.rec; if (r.data.campaign) touched.add(r.data.campaign); Object.assign(r.data, { amount: p.x.amount, ref: p.ref, email: r.data.email || p.x.email, notes: [r.data.notes, `NSR net (was ${money(r.data.amount)})`].filter(Boolean).join(" · ") }); r.status = "Received"; YBL.saveRecord(r); if (r.data.campaign) touched.add(r.data.campaign); return; }
+          YBL.saveRecord({ collection: "income", status: "Received", source: "New Sun Rising", data: { date: p.x.date, source: p.x.name || "Donor", email: p.x.email, type: "Donation", amount: p.x.amount, campaign: camp, ref: p.ref, notes: "New Sun Rising · net after fees" } });
+          if (camp) touched.add(camp);
+        } else {
+          YBL.saveRecord({ collection: "expenses", status: "Paid", source: "New Sun Rising", data: { date: p.x.date, description: p.x.title || p.x.desc || "New Sun Rising withdrawal", vendor: p.x.name, amount: Math.abs(p.x.amount), paid_by: "NSR (direct pay)", nsr_ref: p.ref, notes: p.x.desc } });
+        }
+      });
+      // Campaign totals come straight from their received gifts, so nothing is counted twice
+      touched.forEach((id) => { const cp = YBL.record(id); if (!cp) return; const gifts = income().filter((i) => i.data.campaign === id && i.status === "Received"); cp.data.raised = Math.round(gifts.reduce((t, i) => t + (Number(i.data.amount) || 0), 0) * 100) / 100; cp.data.donors = new Set(gifts.map((i) => (i.data.email || i.data.source || "").toLowerCase())).size; YBL.saveRecord(cp); publishCampaign(cp); });
+      const last = ledger.reduce((a, x) => (x.at > a ? x.at : a), "");
+      YBL.saveRecord({ id: "nsr-account", collection: "nsr", status: "", ...(nsrSnapshot() ? { createdAt: nsrSnapshot().createdAt } : {}), data: { ...summary, lastActivity: nsrDate(last), importedAt: YBL.localISO(), file: fileName || "" } });
+      m.close(); toast(todo ? `Finance updated from New Sun Rising (${todo} change${todo === 1 ? "" : "s"})` : "Account balance saved"); rerender();
+    };
+  }
+
   function importDonations() {
-    const m = openModal("Import donations", `<div class="grid" style="gap:12px">
-      <p class="muted" style="margin:0;font-size:.9rem">Upload a donations export (CSV) from New Sun Rising, or any spreadsheet saved as CSV with a <b>date</b>, an <b>amount</b> and a <b>donor name or email</b> column. Gifts already in Finance are skipped.</p>
+    const m = openModal("Update from New Sun Rising", `<div class="grid" style="gap:12px">
+      <p class="muted" style="margin:0;font-size:.9rem">Drop the <b>budget report</b> from New Sun Rising (Vibrancy → Budgets → your budget → <b>Download report</b>): donations, withdrawals and the account balance update together. Any other CSV with a <b>date</b>, an <b>amount</b> and a <b>donor</b> column works too. Nothing already in Finance is added twice.</p>
       <label class="dropzone" id="di-drop"><input type="file" accept=".csv,text/csv" class="sr-only" id="di-file"><b style="font-family:var(--display);font-size:1.1rem;text-transform:uppercase">Choose CSV file</b><br><span class="muted">or drop it here</span></label>
       <div id="di-out"></div></div>`, { wide: true });
     const handle = (file) => {
@@ -783,6 +852,7 @@
       rd.onload = () => {
         const rows = parseCSVText(String(rd.result));
         if (rows.length < 2) return ($("#di-out", m.el).innerHTML = '<div class="form-error">That file has no rows.</div>');
+        if (isNSRReport(rows)) return nsrImport(rows, m, file.name);
         const head = rows[0].map((h) => String(h).toLowerCase().trim());
         const col = (re, not) => head.findIndex((h) => re.test(h) && !(not && not.test(h)));
         // Amount column: an "amount" header wins, then total/gross, then donation/gift (never a date, fee or id column)
