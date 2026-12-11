@@ -133,7 +133,7 @@
   // Finance + Workspace live in admin-workspace.js: [title, fn, subtitle]
   const SUBS = {};
   Object.entries(window.YBLAdminViews || {}).forEach(([k, [title, fn, sub]]) => { VIEWS[k] = [title, fn, ""]; SUBS[k] = sub; });
-  window.YBLAdmin = { route: () => route(), dirty: null, refreshWho: () => refreshWho() };
+  window.YBLAdmin = { route: () => route(), dirty: null, refreshWho: () => refreshWho(), toast: (t) => toast(t) };
   let lastHash = location.hash;
   // Old section names keep working
   const LEGACY = { overview: "today", registrations: "people", families: "people?chip=help", waivers: "people?chip=sig", events: "programs?tab=events", data: "settings" };
@@ -169,7 +169,7 @@
     return {
       approve: R.filter((r) => r.status === "Pending").length,
       sig: R.filter((r) => YBL.guardianPending(r)).length,
-      msgs: YBL.inbox().filter((m) => m.status === "new").length,
+      msgs: YBL.inbox().filter((m) => m.status === "new" && !((m.fields || {})._meta || {}).archived && !((m.fields || {})._meta || {}).read).length,
       follow: R.filter((r) => r.needs.length && !(r.notes || []).length).length,
     };
   }
@@ -858,34 +858,10 @@
     $$("[data-ev]").forEach((b) => (b.onclick = () => edit(YBL.events().find((x) => x.id === b.dataset.ev))));
   }
 
-  /* ---------- Inbox (website form submissions) ---------- */
-  let inboxType = "all";
+  /* ---------- Inbox: Outlook-style, assets/admin-inbox.js ---------- */
   function inbox() {
-    const T = YBL.INBOX_TYPES;
-    const all = YBL.inbox();
-    const list = all.filter((m) => inboxType === "all" || m.type === inboxType);
-    const label = { name: "Name", email: "Email", phone: "Phone", org: "Organization", title: "Title", topic: "Topic", interest: "Interested in", interests: "Wants to help with", availability: "Availability", affiliation: "School / employer", adult: "18+", amount: "Amount ($)", frequency: "Frequency", dedication: "In honor of", message: "Message" };
-    view.innerHTML = `
-      <div class="kpis">${Object.entries(T).map(([k, l]) => `<div class="kpi" style="--k:${{ contact: "#2c5aa0", volunteer: "var(--green)", partner: "#c77700", donation: "var(--red)", newsletter: "var(--ink)" }[k]}"><small>${l}${k === "newsletter" ? " signups" : "s"}</small><b>${all.filter((m) => m.type === k).length}</b><span>${all.filter((m) => m.type === k && m.status === "new").length} new</span></div>`).join("")}</div>
-      <div class="toolbar"><div class="chips">${[["all", "All"], ...Object.entries(T)].map(([k, l]) => `<label class="chip"><input type="radio" name="ibt" value="${k}" ${inboxType === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
-        <button class="btn btn-sm btn-quiet" id="ib-export" style="margin-left:auto">Export CSV</button>${inboxType === "newsletter" || inboxType === "all" ? '<button class="btn btn-sm btn-quiet" id="ib-emails">Copy newsletter emails</button>' : ""}</div>
-      <div class="inbox">${list.map((m) => { const f = m.fields; return `<article class="msg ${m.status}">
-        <header><span class="pill plain ${m.status === "new" ? "pending" : "active"}">${m.status === "new" ? "New" : "Handled"}</span><span class="msg-type t-${m.type}">${T[m.type]}</span><b>${e(f.name || f.email || "—")}</b>${f.org ? `<span class="muted">· ${e(f.org)}</span>` : ""}<small class="muted" style="margin-left:auto">${new Date(m.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</small></header>
-        <dl>${Object.entries(f).filter(([k, v]) => v && (Array.isArray(v) ? v.length : String(v).trim()) && !["name", "org", "other"].includes(k)).map(([k, v]) => `<div class="${k === "message" ? "full" : ""}"><dt>${label[k] || k}</dt><dd>${k === "email" ? `<a href="mailto:${e(v)}">${e(v)}</a>` : k === "phone" ? `<a href="tel:${e(String(v).replace(/\D/g, ""))}">${e(v)}</a>` : e(Array.isArray(v) ? v.join(", ") : v)}</dd></div>`).join("")}</dl>
-        <footer>${f.email ? `<a class="btn btn-sm" href="mailto:${e(f.email)}?subject=${encodeURIComponent("Young Born Leaders: " + (f.topic || T[m.type]))}">Reply by email</a>` : ""}<button class="btn btn-sm btn-quiet" data-ib-toggle="${m.id}">${m.status === "new" ? "Mark handled" : "Mark new"}</button><button class="btn btn-sm btn-quiet" data-ib-del="${m.id}" style="color:var(--red)">Delete</button></footer>
-      </article>`; }).join("") || '<div class="panel empty">Nothing here yet. Messages, volunteer sign-ups, partner inquiries, donation pledges and newsletter signups from the website show up here.</div>'}</div>`;
-    $$('input[name="ibt"]').forEach((r) => (r.onchange = () => { inboxType = r.value; inbox(); }));
-    $$("[data-ib-toggle]").forEach((b) => (b.onclick = () => { const m = YBL.inbox().find((x) => x.id === b.dataset.ibToggle); YBL.updateInbox(m.id, { status: m.status === "new" ? "done" : "new" }); route(); }));
-    $$("[data-ib-del]").forEach((b) => (b.onclick = () => { if (confirm("Delete this item?")) { YBL.deleteInbox(b.dataset.ibDel); route(); } }));
-    $("#ib-export").onclick = () => {
-      if (!list.length) return toast("Nothing to export.");
-      const keys = [...new Set(list.flatMap((m) => Object.keys(m.fields)))].filter((k) => k !== "other");
-      const esc = (v) => { v = Array.isArray(v) ? v.join("; ") : v == null ? "" : String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
-      const rows = [["Type", "Status", "Received", ...keys.map((k) => label[k] || k)], ...list.map((m) => [T[m.type], m.status, m.createdAt, ...keys.map((k) => m.fields[k])])];
-      YBL.download(`ybl-inbox-${inboxType}-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((r) => r.map(esc).join(",")).join("\n"));
-    };
-    const em = $("#ib-emails");
-    if (em) em.onclick = async () => { const list2 = [...new Set(YBL.inbox().filter((m) => m.type === "newsletter").map((m) => m.fields.email))]; if (!list2.length) return toast("No newsletter signups yet."); try { await navigator.clipboard.writeText(list2.join(", ")); toast(`Copied ${list2.length} emails`); } catch (x) { window.prompt("Emails:", list2.join(", ")); } };
+    if (window.YBLInbox) return window.YBLInbox.render(view);
+    view.innerHTML = '<div class="panel empty">Inbox is loading… refresh the page if it stays empty.</div>';
   }
 
   /* ---------- Website content editor ---------- */

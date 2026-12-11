@@ -412,7 +412,7 @@
     if (cp.end && day > cp.end) return null;
     const g = cp.goals || {};
     const tiers = [g.min, g.primary, g.stretch].map(Number).filter((v) => v > 0);
-    const raised = Number(cp.raised) || 0;
+    const raised = Math.round(Number(cp.raised) || 0);
     const goal = raised >= (Number(g.primary) || 0) ? tiers.find((v) => v > raised) || Math.max(...tiers, raised) : Number(g.primary) || tiers[tiers.length - 1] || 0;
     const pct = goal ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
     const days = cp.end ? Math.ceil((new Date(cp.end + "T23:59") - new Date()) / 864e5) : null;
